@@ -1,0 +1,2762 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mainboard IPO Intelligence & Subscription Dashboard 2026</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js for Subscription Trajectory & Monte Carlo -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Glassmorphism 2.0 Design Tokens */
+    body {
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(245, 158, 11, 0.07) 0%, transparent 50%);
+      background-attachment: fixed;
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    .glass-panel-elevated {
+      background: rgba(17, 24, 39, 0.82);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+    }
+
+    .glass-card-hover {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-card-hover:hover {
+      transform: translateY(-2px);
+      border-color: rgba(99, 102, 241, 0.35);
+      box-shadow: 0 15px 35px -10px rgba(99, 102, 241, 0.2);
+    }
+
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.4);
+    }
+  </style>
+</head>
+<body class="antialiased text-slate-100 flex flex-col justify-between min-h-screen">
+
+  <!-- ======================================================== -->
+  <!-- TOP APP NAVIGATION & LIVE FEED TELEMETRY BAR             -->
+  <!-- ======================================================== -->
+  <header class="glass-panel sticky top-0 z-40 border-b border-white/10 px-4 sm:px-6 py-3">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-3 w-full sm:w-auto">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-emerald-400 p-0.5 shadow-lg shadow-indigo-500/20 shrink-0">
+          <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
+            <i data-lucide="activity" class="w-5 h-5 text-indigo-400"></i>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base font-extrabold tracking-tight text-white flex items-center gap-1.5">
+              Mainboard IPO Intelligence <span class="text-indigo-400 font-mono text-xs">2026 PRO</span>
+            </h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> AUTO-SYNC ACTIVE
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">Strict Rule Engine: Mainboard Only &bull; Sub &ge; 100&times; &bull; Est. Profit &gt; &#8377;500</p>
+        </div>
+      </div>
+
+      <!-- Live Fetch Status & Controls -->
+      <div class="flex flex-wrap items-center justify-start sm:justify-end gap-2 w-full sm:w-auto">
+
+        <!-- Live Chittorgarh Sync Status Badge -->
+        <div id="syncStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-white/10 text-xs" title="Click Diagnostics for live fetch logs">
+          <span id="syncPulseDot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0"></span>
+          <span id="syncStatusText" class="text-slate-300 font-mono text-[11px]">Initializing Sync...</span>
+          <span id="syncCountdownText" class="text-indigo-400 font-mono text-[10px] border-l border-white/10 pl-1.5">45s</span>
+        </div>
+
+        <!-- Auto-Sync Toggle -->
+        <button id="autoSyncToggleBtn" onclick="toggleAutoSync()" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="radio" id="autoSyncIcon" class="w-3.5 h-3.5"></i>
+          <span id="autoSyncLabel">Auto: ON</span>
+        </button>
+
+        <!-- Manual Re-Fetch Button -->
+        <button onclick="triggerChittorgarhSync(true)" class="px-3 py-1.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" id="syncSpinIcon" class="w-3.5 h-3.5"></i>
+          <span>Sync Now</span>
+        </button>
+
+        <!-- Sync Diagnostics & Custom Proxy Modal Trigger -->
+        <button onclick="openSyncSettingsModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border border-white/10 text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="settings-2" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span>Diagnostics</span>
+        </button>
+
+        <!-- Raw HTML Ingestion Scraper Modal Trigger -->
+        <button onclick="openScraperModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border border-white/10 text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="file-code" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Scraper Input</span>
+        </button>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================== -->
+  <!-- APP SHELL: LEFT NAVIGATION DECK + MAIN ANALYTICAL CANVAS -->
+  <!-- ======================================================== -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 flex flex-col lg:flex-row gap-6">
+
+    <!-- ======================================================== -->
+    <!-- LEFT SIDEBAR: DEDICATED TABS & IN-COLUMN ACCORDION DECK -->
+    <!-- ======================================================== -->
+    <aside class="w-full lg:w-[460px] xl:w-[500px] shrink-0 space-y-4">
+
+      <div class="glass-panel-elevated rounded-2xl p-3.5 border-white/10 shadow-2xl space-y-2.5">
+
+        <div class="px-3 py-2 flex items-center justify-between border-b border-white/10">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <i data-lucide="compass" class="w-3.5 h-3.5 text-indigo-400"></i> Navigation Deck (In-Column View)
+          </span>
+          <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 rounded">6 Modules</span>
+        </div>
+
+        <!-- 6 Interactive Accordion Tabs -->
+        <nav class="space-y-2 pt-1">
+
+          <!-- TAB 1: Qualified IPOs (>=100x & >₹500) -->
+          <div class="rounded-xl border border-white/5 bg-slate-950/40 overflow-hidden transition">
+            <button id="tabQualified" onclick="switchTab('qualified')" class="w-full px-3.5 py-3 text-xs font-semibold bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 flex items-center justify-between transition group text-left border border-indigo-400/30">
+              <div class="flex items-center gap-2.5">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300"></i>
+                <span>Qualified IPOs (&ge;100&times; &amp; &gt;&#8377;500)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="qualifiedCount" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white/20 text-white">0</span>
+                <i id="arrowQualified" data-lucide="chevron-up" class="w-3.5 h-3.5 text-white transition-transform"></i>
+              </div>
+            </button>
+            <div id="deckContentQualified" class="p-3 space-y-2.5 max-h-[480px] overflow-y-auto">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- TAB 2: Upcoming & Rules Checklist -->
+          <div class="rounded-xl border border-white/5 bg-slate-950/40 overflow-hidden transition">
+            <button id="tabUpcoming" onclick="switchTab('upcoming')" class="w-full px-3.5 py-3 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center justify-between transition group text-left border border-transparent">
+              <div class="flex items-center gap-2.5">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-400"></i>
+                <span>Upcoming &amp; Rules Checklist</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="upcomingTabCount" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/10 text-amber-300 border border-amber-500/30">5</span>
+                <i id="arrowUpcoming" data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform"></i>
+              </div>
+            </button>
+            <div id="deckContentUpcoming" class="hidden p-3 space-y-3 max-h-[520px] overflow-y-auto">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- TAB 3: RHP Financials & Debt Simulator -->
+          <div class="rounded-xl border border-white/5 bg-slate-950/40 overflow-hidden transition">
+            <button id="tabFinancials" onclick="switchTab('financials')" class="w-full px-3.5 py-3 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center justify-between transition group text-left border border-transparent">
+              <div class="flex items-center gap-2.5">
+                <i data-lucide="calculator" class="w-4 h-4 text-sky-400"></i>
+                <span>RHP Financials &amp; Debt Simulator</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-mono text-slate-400 bg-slate-900 px-1.5 py-0.5 rounded border border-white/5">Sim</span>
+                <i id="arrowFinancials" data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform"></i>
+              </div>
+            </button>
+            <div id="deckContentFinancials" class="hidden p-3 space-y-3.5 max-h-[560px] overflow-y-auto">
+
+              <!-- Company Selector -->
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                <span class="text-[10px] font-mono uppercase text-sky-400 font-semibold">Select Issue:</span>
+                <select id="companySelector" onchange="loadCompanyFinancials(this.value)" class="bg-slate-900 border border-white/10 text-[11px] text-slate-200 rounded-lg px-2 py-1 focus:ring-1 focus:ring-indigo-500 outline-none max-w-[230px] truncate">
+                  <!-- Populated dynamically -->
+                </select>
+              </div>
+
+              <div class="space-y-0.5">
+                <h4 id="selectedIpoName" class="text-sm font-bold text-white">Oswal Cables Limited</h4>
+                <p id="selectedIpoBadge" class="text-[11px] text-amber-400 font-medium">Under Review / Filter Warning</p>
+              </div>
+
+              <!-- Restated Financials Table -->
+              <div class="overflow-x-auto rounded-lg border border-white/10 bg-slate-950/80">
+                <table class="w-full text-left text-[11px] whitespace-nowrap">
+                  <thead>
+                    <tr class="border-b border-white/10 bg-slate-900/90 text-slate-400 uppercase text-[9px] font-mono">
+                      <th class="py-1.5 px-2.5">Metric (&#8377; Cr)</th>
+                      <th class="py-1.5 px-1.5 text-right">FY25</th>
+                      <th class="py-1.5 px-1.5 text-right">FY26</th>
+                      <th class="py-1.5 px-1.5 text-right text-emerald-400">Q1 FY27</th>
+                    </tr>
+                  </thead>
+                  <tbody id="financialsTableBody" class="divide-y divide-white/5 font-mono">
+                    <!-- Dynamic -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Margin Chips -->
+              <div class="grid grid-cols-3 gap-1.5 text-center">
+                <div class="p-1.5 rounded bg-slate-950 border border-white/5">
+                  <span class="text-[9px] text-slate-400 uppercase font-mono">EBITDA %</span>
+                  <div id="finEbitdaMargin" class="text-[11px] font-bold text-white font-mono">--</div>
+                </div>
+                <div class="p-1.5 rounded bg-slate-950 border border-white/5">
+                  <span class="text-[9px] text-slate-400 uppercase font-mono">PAT %</span>
+                  <div id="finPatMargin" class="text-[11px] font-bold text-white font-mono">--</div>
+                </div>
+                <div class="p-1.5 rounded bg-slate-950 border border-white/5">
+                  <span class="text-[9px] text-slate-400 uppercase font-mono">RoNW</span>
+                  <div id="finRonw" class="text-[11px] font-bold text-emerald-400 font-mono">--</div>
+                </div>
+              </div>
+
+              <!-- Valuation & Debt Simulator Block -->
+              <div class="p-3 bg-slate-950 rounded-xl border border-white/10 space-y-2.5 text-xs">
+
+                <div class="grid grid-cols-3 gap-1.5 pb-2 border-b border-white/10 text-center">
+                  <div>
+                    <div class="text-[9px] text-slate-400 font-mono uppercase">Price Band</div>
+                    <div id="valPriceBand" class="font-bold text-slate-200 font-mono text-[11px]">--</div>
+                  </div>
+                  <div>
+                    <div class="text-[9px] text-slate-400 font-mono uppercase">Pre P/E</div>
+                    <div id="valPe" class="font-bold text-indigo-400 font-mono text-[11px]">--</div>
+                  </div>
+                  <div>
+                    <div class="text-[9px] text-slate-400 font-mono uppercase">Ind. P/E</div>
+                    <div id="valIndustryPe" class="font-bold text-slate-300 font-mono text-[11px]">--</div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5 pb-2 border-b border-white/10 text-center">
+                  <div>
+                    <div class="text-[9px] text-slate-400 font-mono uppercase">Pre EPS</div>
+                    <div id="valEps" class="font-bold text-slate-300 font-mono text-[11px]">--</div>
+                  </div>
+                  <div>
+                    <div class="text-[9px] text-slate-400 font-mono uppercase">Pre D/E</div>
+                    <div id="valPreDebtEquity" class="font-bold text-amber-400 font-mono text-[11px]">--</div>
+                  </div>
+                  <div>
+                    <div class="text-[9px] text-slate-400 font-mono uppercase">EV/EBITDA</div>
+                    <div id="valEvEbitda" class="font-bold text-sky-400 font-mono text-[11px]">--</div>
+                  </div>
+                </div>
+
+                <!-- Sliders -->
+                <div class="space-y-2 pt-1">
+                  <div>
+                    <div class="flex justify-between text-[10.5px] font-medium text-slate-300 mb-1">
+                      <span>Debt Repaid via Issue:</span>
+                      <span id="debtRepayValLabel" class="text-emerald-400 font-mono font-bold">&#8377;0 Cr</span>
+                    </div>
+                    <input id="debtRepaySlider" type="range" min="0" max="300" step="5" value="48" oninput="recalcDebtSimulation()" class="w-full accent-emerald-500 bg-slate-800 h-1.5 rounded cursor-pointer">
+                  </div>
+
+                  <div>
+                    <div class="flex justify-between text-[10.5px] font-medium text-slate-300 mb-1">
+                      <span>Weighted Loan Interest:</span>
+                      <span id="interestRateValLabel" class="text-indigo-400 font-mono font-bold">9.50%</span>
+                    </div>
+                    <input id="interestRateSlider" type="range" min="6.0" max="15.0" step="0.1" value="9.50" oninput="recalcDebtSimulation()" class="w-full accent-indigo-500 bg-slate-800 h-1.5 rounded cursor-pointer">
+                  </div>
+                </div>
+
+                <!-- Outputs -->
+                <div class="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-white/10">
+                  <div class="p-2 rounded bg-slate-900 border border-white/5">
+                    <div class="text-[9px] text-slate-400 font-mono uppercase">Annual Interest Saved</div>
+                    <div id="simGrossSavings" class="text-[11px] font-bold text-emerald-400 font-mono mt-0.5">--</div>
+                  </div>
+                  <div class="p-2 rounded bg-slate-900 border border-white/5">
+                    <div class="text-[9px] text-slate-400 font-mono uppercase">Net PAT Expansion</div>
+                    <div id="simNetExpansion" class="text-[11px] font-bold text-emerald-300 font-mono mt-0.5">--</div>
+                  </div>
+                  <div class="p-2 rounded bg-slate-900 border border-white/5">
+                    <div class="text-[9px] text-slate-400 font-mono uppercase">Post-Debt PAT</div>
+                    <div id="simPostPat" class="text-[11px] font-bold text-white font-mono mt-0.5">--</div>
+                  </div>
+                  <div class="p-2 rounded bg-slate-900 border border-white/5">
+                    <div class="text-[9px] text-slate-400 font-mono uppercase">Post-Issue D/E</div>
+                    <div id="simPostDebtEquity" class="text-[11px] font-bold text-indigo-300 font-mono mt-0.5">--</div>
+                  </div>
+                </div>
+
+                <div class="text-[10px] text-slate-400 flex justify-between items-center pt-1 border-t border-white/5">
+                  <span>Post Diluted EPS: <strong id="simPostEps" class="text-white font-mono">--</strong></span>
+                  <span class="text-slate-500 font-mono text-[9px]">Tax: 25.17%</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- TAB 4: AI RHP & Monte Carlo Sim -->
+          <div class="rounded-xl border border-white/5 bg-slate-950/40 overflow-hidden transition">
+            <button id="tabAiSim" onclick="switchTab('aisim')" class="w-full px-3.5 py-3 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center justify-between transition group text-left border border-transparent">
+              <div class="flex items-center gap-2.5">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                <span>AI RHP &amp; Monte Carlo Sim</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">Forensic</span>
+                <i id="arrowAiSim" data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform"></i>
+              </div>
+            </button>
+            <div id="deckContentAiSim" class="hidden p-3 space-y-3.5 max-h-[560px] overflow-y-auto">
+
+              <!-- Forensic RHP Auditor -->
+              <div class="p-3 bg-slate-950 rounded-xl border border-white/10 space-y-2.5">
+                <div class="flex items-center justify-between pb-2 border-b border-white/10">
+                  <span class="text-[10px] font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="bot" class="w-3.5 h-3.5 text-amber-400"></i> RHP Forensic Auditor
+                  </span>
+                  <span class="text-[9px] font-mono text-indigo-400">Rule-Engine</span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <select id="aiCompanySelect" onchange="runMonteCarloSimulation()" class="flex-1 bg-slate-900 border border-white/10 text-[11px] text-slate-200 rounded-lg px-2 py-1 focus:ring-1 focus:ring-indigo-500 outline-none truncate">
+                    <!-- Populated dynamically -->
+                  </select>
+                  <button onclick="runGeminiRhpAudit()" id="btnRunAiAudit" class="px-2.5 py-1 bg-gradient-to-r from-amber-500 to-indigo-600 hover:opacity-90 font-semibold text-white rounded-lg text-[11px] flex items-center gap-1 shrink-0">
+                    <i data-lucide="sparkles" class="w-3 h-3"></i>
+                    <span>Audit</span>
+                  </button>
+                </div>
+
+                <div id="aiAuditOutput" class="p-2.5 rounded-lg bg-slate-900/90 border border-white/5 text-[11px] text-slate-300 max-h-48 overflow-y-auto leading-relaxed">
+                  <span class="text-slate-500">Select an issue and click "Audit" to evaluate RHP risks, de-leveraging impact, and bidding advice.</span>
+                </div>
+                <div class="flex justify-between items-center text-[9px] text-slate-500 pt-1 border-t border-white/5">
+                  <span>SEBI RHP Grounding</span>
+                  <span id="aiAuditTimestamp" class="font-mono">Ready</span>
+                </div>
+              </div>
+
+              <!-- Monte Carlo Simulation -->
+              <div class="p-3 bg-slate-950 rounded-xl border border-white/10 space-y-2.5">
+                <div class="flex items-center justify-between pb-1.5 border-b border-white/10">
+                  <span class="text-[10px] font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="dice-5" class="w-3.5 h-3.5 text-emerald-400"></i> Monte Carlo (1,000 Trials)
+                  </span>
+                  <button onclick="runMonteCarloSimulation()" class="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[10px] font-semibold flex items-center gap-1">
+                    <i data-lucide="play" class="w-2.5 h-2.5"></i> Run
+                  </button>
+                </div>
+
+                <div class="relative h-32 w-full">
+                  <canvas id="monteCarloChart"></canvas>
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5 text-center">
+                  <div class="bg-slate-900 p-1.5 rounded border border-white/5">
+                    <div class="text-[9px] text-slate-400 uppercase font-mono">P10 (Bear)</div>
+                    <div id="mcP10" class="text-xs font-bold text-rose-400 font-mono mt-0.5">&#8377;--</div>
+                  </div>
+                  <div class="bg-slate-900 p-1.5 rounded border border-white/5">
+                    <div class="text-[9px] text-indigo-400 uppercase font-mono">P50 (Median)</div>
+                    <div id="mcP50" class="text-xs font-bold text-white font-mono mt-0.5">&#8377;--</div>
+                  </div>
+                  <div class="bg-slate-900 p-1.5 rounded border border-white/5">
+                    <div class="text-[9px] text-emerald-400 uppercase font-mono">P90 (Bull)</div>
+                    <div id="mcP90" class="text-xs font-bold text-emerald-400 font-mono mt-0.5">&#8377;--</div>
+                  </div>
+                </div>
+
+                <div class="p-2 bg-slate-900 rounded border border-white/5 text-[10.5px] text-slate-300 flex items-center justify-between">
+                  <span class="flex items-center gap-1 text-slate-400">
+                    <i data-lucide="ticket" class="w-3 h-3 text-indigo-400"></i> Retail Allotment Odds:
+                  </span>
+                  <span id="retailLotteryOdds" class="font-bold text-indigo-300 font-mono">--</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- TAB 5: Excluded / Audit -->
+          <div class="rounded-xl border border-white/5 bg-slate-950/40 overflow-hidden transition">
+            <button id="tabAudit" onclick="switchTab('audit')" class="w-full px-3.5 py-3 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center justify-between transition group text-left border border-transparent">
+              <div class="flex items-center gap-2.5">
+                <i data-lucide="filter-x" class="w-4 h-4 text-rose-400"></i>
+                <span>Excluded / Audit Filter</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="excludedCount" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/10 text-rose-300 border border-rose-500/30">0</span>
+                <i id="arrowAudit" data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform"></i>
+              </div>
+            </button>
+            <div id="deckContentAudit" class="hidden p-3 space-y-2.5 max-h-[480px] overflow-y-auto">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- TAB 6: All Tracked Mainboard IPOs (2026) -->
+          <div class="rounded-xl border border-white/5 bg-slate-950/40 overflow-hidden transition">
+            <button id="tabAll" onclick="switchTab('all')" class="w-full px-3.5 py-3 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center justify-between transition group text-left border border-transparent">
+              <div class="flex items-center gap-2.5">
+                <i data-lucide="layers" class="w-4 h-4 text-indigo-400"></i>
+                <div class="leading-tight">
+                  <div>All Mainboard (2026)</div>
+                  <div class="text-[9.5px] text-slate-500 font-normal">All Tracked Issues</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="allCount" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-white/10">0</span>
+                <i id="arrowAll" data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform"></i>
+              </div>
+            </button>
+            <div id="deckContentAll" class="hidden p-3 space-y-2.5 max-h-[480px] overflow-y-auto">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+        </nav>
+
+        <!-- Gatekeeper Rule Card in Sidebar Deck -->
+        <div class="pt-2 border-t border-white/10">
+          <div class="p-2.5 rounded-xl bg-slate-950/70 border border-white/5 space-y-1 text-[10.5px]">
+            <div class="flex items-center justify-between text-slate-300 font-semibold">
+              <span class="flex items-center gap-1 text-emerald-400">
+                <i data-lucide="shield" class="w-3 h-3"></i> Gatekeeper Rules
+              </span>
+              <span class="font-mono text-[9px] text-slate-500">Live Active</span>
+            </div>
+            <p class="text-slate-400 text-[10px] leading-relaxed">
+              Mainboard only &bull; Sub &ge; 100&times; &bull; Est. lot gain &gt; &#8377;500. SME issues unconditionally blocked.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- ======================================================== -->
+    <!-- MAIN ANALYTICAL CANVAS (Right Side: Metrics & Trajectory) -->
+    <!-- ======================================================== -->
+    <main class="flex-1 space-y-6 min-w-0">
+
+      <!-- EXECUTIVE METRICS HEADER (Mainboard IPO Summary 2026) -->
+      <section>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-indigo-400"></i> Mainboard IPO Summary 2026
+          </h2>
+          <span id="summaryAsOnDate" class="text-[11px] text-slate-400 font-medium">As on Dec 24, 2026 (Checked Dec 28)</span>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+          <div class="glass-panel rounded-xl p-3 flex flex-col justify-between glass-card-hover">
+            <span class="text-[11px] text-slate-400 font-medium leading-tight">Mainboard Listed</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="summaryListed" class="text-2xl font-extrabold text-white font-mono">134</span>
+              <span class="text-[10px] text-slate-500 font-mono">FY 2026</span>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-xl p-3 flex flex-col justify-between glass-card-hover border-amber-500/20">
+            <span class="text-[11px] text-amber-400 font-medium leading-tight">Upcoming / Ongoing</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="summaryUpcoming" class="text-2xl font-extrabold text-amber-400 font-mono">7</span>
+              <span class="text-[10px] text-amber-500/80 font-mono">Active</span>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-xl p-3 flex flex-col justify-between glass-card-hover border-emerald-500/20">
+            <span class="text-[11px] text-emerald-400 font-medium leading-tight">Gain on Listing</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="summaryGainListing" class="text-2xl font-extrabold text-emerald-400 font-mono">85</span>
+              <span id="summaryGainListingPct" class="text-[10px] text-emerald-500/80 font-mono">63.4% win</span>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-xl p-3 flex flex-col justify-between glass-card-hover border-rose-500/20">
+            <span class="text-[11px] text-rose-400 font-medium leading-tight">Loss on Listing</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="summaryLossListing" class="text-2xl font-extrabold text-rose-400 font-mono">49</span>
+              <span id="summaryLossListingPct" class="text-[10px] text-rose-500/80 font-mono">36.6% loss</span>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-xl p-3 flex flex-col justify-between glass-card-hover border-emerald-500/20">
+            <span class="text-[11px] text-emerald-300 font-medium leading-tight">IPOs in Gain</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="summaryGainCurrent" class="text-2xl font-extrabold text-emerald-300 font-mono">95</span>
+              <span id="summaryShortDate1" class="text-[10px] text-emerald-500/80 font-mono">Dec 24</span>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-xl p-3 flex flex-col justify-between glass-card-hover border-rose-500/20">
+            <span class="text-[11px] text-rose-300 font-medium leading-tight">IPOs in Loss</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="summaryLossCurrent" class="text-2xl font-extrabold text-rose-300 font-mono">39</span>
+              <span id="summaryShortDate2" class="text-[10px] text-rose-500/80 font-mono">Dec 24</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CRITICAL ALERT & SCREENING SUMMARY BANNER -->
+      <section id="alertBannerContainer" class="p-4 rounded-xl glass-panel flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-amber-500/30">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-lg bg-indigo-500/20 text-indigo-400 border border-indigo-500/40 flex items-center justify-center shrink-0 mt-0.5 shadow-lg shadow-indigo-500/10">
+            <i data-lucide="bell-ring" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-white uppercase tracking-wider">Subscription Velocity &amp; Peak Review Alert</span>
+              <span id="alertCountBadge" class="px-2 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded text-[10px] font-bold">0 Candidates Flagged</span>
+            </div>
+            <p id="alertSummaryText" class="text-xs text-slate-300 mt-0.5">
+              Scanning live Mainboard subscription spikes and qualification thresholds...
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 self-end md:self-center shrink-0">
+          <button onclick="switchTab('all')" class="px-3 py-1.5 rounded-lg bg-indigo-600/40 hover:bg-indigo-600/60 text-indigo-200 border border-indigo-500/50 text-xs font-semibold transition backdrop-blur-md">
+            Inspect in Deck
+          </button>
+        </div>
+      </section>
+
+      <!-- FAST SEARCH & CSV EXPORT CONTROL BAR -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 glass-panel rounded-xl">
+        <div class="relative w-full sm:w-80">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          <input id="searchInput" type="text" placeholder="Search IPOs by name or status..." oninput="filterTable()" class="w-full bg-slate-950/80 border border-white/10 text-xs text-slate-200 rounded-lg pl-9 pr-3 py-2 focus:ring-1 focus:ring-indigo-500 outline-none">
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button onclick="exportToCsv()" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border border-white/10 text-xs font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SUBSCRIPTION GROWTH TRACKER & AUDIT SPOTLIGHT -->
+      <section id="chartSection" class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+        <!-- Subscription Growth Chart Canvas -->
+        <div class="xl:col-span-2 glass-panel rounded-xl p-5 shadow-lg flex flex-col justify-between min-w-0">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+              <div>
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                  <i data-lucide="trending-up" class="w-4 h-4 text-indigo-400"></i> Day 1 &rarr; Day 2 &rarr; Day 3 Subscription Growth Trajectory
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">Tracking velocity spikes against the mandatory 100&times; benchmark threshold</p>
+              </div>
+              <div class="flex items-center gap-2 text-[11px] text-rose-300 font-mono">
+                <span class="inline-block w-5 border-t-2 border-dashed border-rose-500"></span>
+                <span>100&times; Threshold</span>
+              </div>
+            </div>
+
+            <div class="relative h-64 sm:h-72 w-full mt-4">
+              <canvas id="subscriptionChart"></canvas>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-white/10 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-sky-400 shrink-0"></i>
+              <span>Day 3 curves climbing above 100&times; trigger institutional bidding surge alerts.</span>
+            </div>
+            <span class="text-[11px] text-slate-500 font-mono">InvestorGain &amp; Chittorgarh Feed</span>
+          </div>
+        </div>
+
+        <!-- Screening Rule Verification & Audit Card -->
+        <div class="glass-panel rounded-xl p-5 shadow-lg flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                <i data-lucide="check-square" class="w-4 h-4 text-amber-400"></i> Screening Rule Verification
+              </h4>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">Audit Rule</span>
+            </div>
+
+            <div class="mt-4 space-y-3">
+              <div class="p-3 bg-slate-950/70 rounded-lg border border-white/5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-medium text-slate-300">Rule 1: Category Filter</span>
+                  <span class="text-emerald-400 font-semibold font-mono">Mainboard Only</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Excludes SME IPOs unconditionally from analysis pipeline.</p>
+              </div>
+
+              <div class="p-3 bg-slate-950/70 rounded-lg border border-white/5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-medium text-slate-300">Rule 2: Subscription Threshold</span>
+                  <span class="text-indigo-400 font-semibold font-mono">&ge; 100.00&times;</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Total subscription multiple calculated on Day 3 closure.</p>
+              </div>
+
+              <div class="p-3 bg-slate-950/70 rounded-lg border border-white/5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-medium text-slate-300">Rule 3: Est. Profit / Lot</span>
+                  <span class="text-emerald-400 font-semibold font-mono">&gt; &#8377;500.00</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Calculated as: <code class="text-slate-300 font-mono">GMP &times; Market Lot Size</code>.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-indigo-950/40 border border-indigo-500/30 text-[11px] text-slate-300 space-y-1.5">
+            <div class="font-semibold text-indigo-300 flex items-center gap-1">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i> InvestorGain Example Audit &amp; SEBI Notice
+            </div>
+            <p class="text-slate-400 leading-relaxed">
+              <strong>Bombay Coated and Special Steels</strong> has GMP &#8377;10 &times; 182 lot = <strong class="text-emerald-400">&#8377;1,820</strong> (&gt; &#8377;500 &#x2705;), but subscription is <strong>3.98&times; (D2) / 63.89&times; (D3)</strong> (&lt; 100&times; &#x274C;). Result: Correctly Excluded.
+            </p>
+            <p class="text-[10px] text-amber-300/90 border-t border-white/10 pt-1.5 leading-snug">
+              <strong>SEBI Advisory (16 Dec 2026):</strong> Chittorgarh stopped displaying live GMP. Subscription syncs live; GMP can be updated via secondary tracker feed or the quick Edit button on any card.
+            </p>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- FOOTER                                                   -->
+  <!-- ======================================================== -->
+  <footer class="border-t border-white/10 mt-6 py-4 px-4 sm:px-6 text-center text-[11px] text-slate-500">
+    Mainboard IPO Intelligence 2026 PRO &bull; Informational analytics only; verify final figures against SEBI RHP, NSE/BSE feeds, and exchange disclosures before bidding.
+  </footer>
+
+  <!-- ======================================================== -->
+  <!-- MODALS: DIAGNOSTICS, QUICK EDIT & RAW HTML SCRAPER       -->
+  <!-- ======================================================== -->
+
+  <!-- SYNC DIAGNOSTICS & CUSTOM BACKEND PROXY MODAL -->
+  <div id="syncSettingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="glass-panel-elevated rounded-2xl max-w-2xl w-full p-5 space-y-4 border border-white/20 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b border-white/10">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="settings-2" class="w-4 h-4 text-sky-400"></i> Live Auto-Sync Diagnostics &amp; CORS Relay Setup
+        </h3>
+        <button onclick="closeSyncSettingsModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 leading-relaxed">
+        <strong>Why public proxies sometimes show old data:</strong> Browsers block direct cross-origin fetches to <code>chittorgarh.com</code> (CORS + Cloudflare). Free public relays often rate-limit or serve cached pages. For guaranteed real-time background sync every 45s, deploy the free 4-line <strong>Google Apps Script proxy</strong> below and paste its Web App URL.
+      </div>
+
+      <!-- Custom Proxy URL Input -->
+      <div class="space-y-2">
+        <label class="text-xs font-semibold text-slate-300 block">Custom CORS Relay / Google Apps Script Web App URL (Optional)</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="customProxyInput" type="url" placeholder="https://script.google.com/macros/s/YOUR_ID/exec?url=" class="flex-1 bg-slate-950 border border-white/10 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 outline-none focus:ring-1 focus:ring-indigo-500">
+          <button onclick="saveCustomProxyUrl()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0">Save &amp; Test</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+          <span>URL is saved locally in your browser.</span>
+          <button onclick="resetLocalCache()" class="text-rose-400 hover:text-rose-300 font-semibold underline">Reset Cache to Verified Dec 2026 Seed</button>
+        </div>
+      </div>
+
+      <!-- Free Google Apps Script Code Helper -->
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-slate-300">Free 24&times;7 Proxy Code (script.google.com &rarr; Deploy as Web App &rarr; Anyone)</span>
+          <button onclick="copyGasSnippet()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[10px] font-semibold flex items-center gap-1 border border-white/10">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy Script
+          </button>
+        </div>
+        <pre id="gasCodeSnippet" class="bg-slate-950 border border-white/10 rounded-lg p-2.5 text-[10px] font-mono text-slate-300 overflow-x-auto">function doGet(e) {
+  var target = e.parameter.url || 'https://www.chittorgarh.com/report/ipo-subscription-status-live-bidding-data-bse-nse/21/';
+  var resp = UrlFetchApp.fetch(target, { muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0' } });
+  return ContentService.createTextOutput(resp.getContentText()).setMimeType(ContentService.MimeType.TEXT);
+}</pre>
+      </div>
+
+      <!-- Live Diagnostics Log -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-slate-300">Recent Background Sync Log</span>
+          <span id="lastSavedCacheText" class="text-[10px] font-mono text-slate-400">Cache: None</span>
+        </div>
+        <div class="bg-slate-950 border border-white/10 rounded-lg max-h-44 overflow-y-auto">
+          <table class="w-full text-left text-[10px] font-mono">
+            <thead class="bg-slate-900 text-slate-400 border-b border-white/10">
+              <tr>
+                <th class="py-1.5 px-2">Time</th>
+                <th class="py-1.5 px-2">Relay / Target</th>
+                <th class="py-1.5 px-2">Status</th>
+                <th class="py-1.5 px-2">Details</th>
+              </tr>
+            </thead>
+            <tbody id="syncLogTableBody" class="divide-y divide-white/5 text-slate-300">
+              <tr><td colspan="4" class="py-3 text-center text-slate-500">Waiting for first background sync...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-white/10">
+        <button onclick="closeSyncSettingsModal()" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK LIVE GMP & SUBSCRIPTION EDIT MODAL -->
+  <div id="quickEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="glass-panel-elevated rounded-2xl max-w-md w-full p-5 space-y-4 border border-white/20">
+      <div class="flex items-center justify-between pb-2 border-b border-white/10">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="edit-3" class="w-4 h-4 text-emerald-400"></i> Quick Update Live Figures
+        </h3>
+        <button onclick="closeQuickEditModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="text-xs font-semibold text-indigo-300" id="editIpoTitle">--</div>
+      <input type="hidden" id="editIpoId">
+      <input type="hidden" id="editIpoSource">
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="text-[10px] text-slate-400 font-mono uppercase block mb-1">Latest Total Sub (&times;)</label>
+          <input id="editTotalSub" type="number" step="0.01" class="w-full bg-slate-950 border border-white/10 rounded-lg px-2.5 py-2 text-slate-100 font-mono outline-none focus:ring-1 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400 font-mono uppercase block mb-1">Latest GMP (&#8377;/share)</label>
+          <input id="editGmp" type="number" step="0.5" class="w-full bg-slate-950 border border-white/10 rounded-lg px-2.5 py-2 text-slate-100 font-mono outline-none focus:ring-1 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400 font-mono uppercase block mb-1">Day 1 Sub (&times;)</label>
+          <input id="editDay1" type="number" step="0.01" class="w-full bg-slate-950 border border-white/10 rounded-lg px-2.5 py-2 text-slate-100 font-mono outline-none focus:ring-1 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400 font-mono uppercase block mb-1">Day 2 Sub (&times;)</label>
+          <input id="editDay2" type="number" step="0.01" class="w-full bg-slate-950 border border-white/10 rounded-lg px-2.5 py-2 text-slate-100 font-mono outline-none focus:ring-1 focus:ring-indigo-500">
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+        <button onclick="closeQuickEditModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">Cancel</button>
+        <button onclick="saveQuickEdit()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Save &amp; Persist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RAW HTML / TABLE SCRAPER INGESTION MODAL -->
+  <div id="scraperModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="glass-panel-elevated rounded-2xl max-w-2xl w-full p-5 space-y-4 border border-white/20">
+      <div class="flex items-center justify-between pb-2 border-b border-white/10">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="file-code" class="w-4 h-4 text-amber-400"></i> Paste Chittorgarh HTML Table (Instant Sync)
+        </h3>
+        <button onclick="closeScraperModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-300 leading-relaxed">
+        Paste raw HTML from the Chittorgarh Mainboard subscription report table (or full page source). The parser reads column headers dynamically, filters out SME rows, updates existing IPOs, and inserts newly listed Mainboard issues.
+      </p>
+      <textarea id="rawHtmlInput" rows="8" placeholder="<table><thead><tr><th>Company</th>...<th>Total (x)</th></tr></thead><tbody>...</tbody></table>" class="w-full bg-slate-950 border border-white/10 rounded-lg p-3 text-xs font-mono text-slate-200 outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+        <button onclick="closeScraperModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">Cancel</button>
+        <button onclick="parseAndIngestRawHtml()" class="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">Parse &amp; Update Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-APP TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- ======================================================== -->
+  <!-- SCRIPT ENGINE: DATA, AUTO-FETCH, CHART & SIMULATOR LOGIC -->
+  <!-- ======================================================== -->
+  <script>
+    // -------------------------------------------------------------
+    // PRIMARY DATASETS: VERIFIED DEC 28, 2026 MAINBOARD ONLY
+    // (SME ISSUES UNCONDITIONALLY EXCLUDED)
+    // -------------------------------------------------------------
+    const STORAGE_KEY_STATE = 'mainboard_ipo_live_state_v2';
+    const STORAGE_KEY_PROXY = 'mainboard_ipo_custom_proxy_v2';
+    const AUTO_SYNC_SECONDS = 45;
+
+    const DEFAULT_SUMMARY_STATS = {
+      listed: 134,
+      upcoming: 7,
+      gainOnListing: 85,
+      lossOnListing: 49,
+      currentGain: 95,
+      currentLoss: 39,
+      asOnLabel: 'As on Dec 24, 2026 (Checked Dec 28)',
+      shortDate: 'Dec 24'
+    };
+
+    const DEFAULT_IPO_DATABASE = [
+      {
+        id: 'atomberg-technologies',
+        name: 'Atomberg Technologies Ltd.',
+        category: 'Mainboard',
+        subDay1: 4.15,
+        subDay2: 28.40,
+        totalSub: 132.62,
+        gmpDate: '18 Dec 2026 (Listed)',
+        gmp: 39,
+        upperPrice: 127,
+        lotSize: 118,
+        trend: 'Listed ₹166 (+30.7%)',
+        status: 'Listed (18 Dec)',
+        alert: 'Exponential Day 3 Surge (132.62x)'
+      },
+      {
+        id: 'anjali-labtech',
+        name: 'Anjali Labtech Ltd.',
+        category: 'Mainboard',
+        subDay1: 3.09,
+        subDay2: 15.92,
+        totalSub: 108.72,
+        gmpDate: '28 Dec 2026 (Listing)',
+        gmp: 268,
+        upperPrice: 539,
+        lotSize: 27,
+        trend: 'Listing ₹807 (+49.7%)',
+        status: 'Listing Today (28 Dec)',
+        alert: 'Breached 100x Benchmark (QIB 238.5x)'
+      },
+      {
+        id: 'oswal-cables',
+        name: 'Oswal Cables Ltd.',
+        category: 'Mainboard',
+        subDay1: 0.07,
+        subDay2: 0.07,
+        totalSub: 0.07,
+        gmpDate: '28 Dec 2026',
+        gmp: 5,
+        upperPrice: 106,
+        lotSize: 141,
+        trend: 'Upward (+4.7%)',
+        status: 'Open (28–30 Dec)',
+        alert: null
+      },
+      {
+        id: 'supreet-chemicals',
+        name: 'Supreet Chemicals Ltd.',
+        category: 'Mainboard',
+        subDay1: 1.85,
+        subDay2: 8.60,
+        totalSub: 45.24,
+        gmpDate: '28 Dec 2026',
+        gmp: 6,
+        upperPrice: 142,
+        lotSize: 105,
+        trend: 'Stable (+4.2%)',
+        status: 'Allotment Today (28 Dec)',
+        alert: null
+      },
+      {
+        id: 'carlsberg-india',
+        name: 'Carlsberg India Ltd.',
+        category: 'Mainboard',
+        subDay1: 2.10,
+        subDay2: 14.30,
+        totalSub: 64.76,
+        gmpDate: '24 Dec 2026 (Listed)',
+        gmp: 85,
+        upperPrice: 425,
+        lotSize: 35,
+        trend: 'Listed ₹510 (+20.0%)',
+        status: 'Listed (24 Dec)',
+        alert: null
+      },
+      {
+        id: 'krishna-buildspace',
+        name: 'Krishna Buildspace Ltd.',
+        category: 'Mainboard',
+        subDay1: 0.53,
+        subDay2: 1.01,
+        totalSub: 6.52,
+        gmpDate: '27 Dec 2026',
+        gmp: 3,
+        upperPrice: 136,
+        lotSize: 110,
+        trend: 'Muted (+2.2%)',
+        status: 'Allotment (28 Dec)',
+        alert: null
+      },
+      {
+        id: 'sagar-defence-engineering',
+        name: 'Sagar Defence Engineering Ltd.',
+        category: 'Mainboard',
+        subDay1: 0.42,
+        subDay2: 0.94,
+        totalSub: 1.84,
+        gmpDate: '27 Dec 2026',
+        gmp: 1,
+        upperPrice: 98,
+        lotSize: 153,
+        trend: 'Cooled (+1.0%)',
+        status: 'Allotment (28 Dec)',
+        alert: null
+      },
+      {
+        id: 'bombay-coated-steels',
+        name: 'Bombay Coated and Special Steels Limited',
+        category: 'Mainboard',
+        subDay1: 1.45,
+        subDay2: 3.98,
+        totalSub: 63.89,
+        gmpDate: '31 Oct 2026 (Ref Audit)',
+        gmp: 10,
+        upperPrice: 82,
+        lotSize: 182,
+        trend: 'Stable',
+        status: 'Reference Audit',
+        alert: null
+      }
+    ];
+
+    const DEFAULT_UPCOMING_IPO_DATABASE = [
+      {
+        id: 'oswal-cables',
+        name: 'Oswal Cables Limited',
+        category: 'Mainboard',
+        dates: 'OPEN NOW: 28 Dec – 30 Dec 2026',
+        priceBand: '₹100 – ₹106',
+        upperPrice: 106,
+        lotSize: 141,
+        gmp: 5,
+        projectedSub: 22.5,
+        debtRepayRatio: 0.16,
+        postDebtEquity: 0.56,
+        strategy: 'Wait for Day 3 QIB & 100× Filter',
+        verdictReason: '₹435 Cr issue (₹300 Cr fresh). Anchor book raised ₹130.5 Cr from MFs/AIFs. Debt repay ₹48 Cr + ₹178.7 Cr capex, but Day 1 sub is early (0.07×); monitor Day 3 QIB before applying.'
+      },
+      {
+        id: 'transline-technologies',
+        name: 'Transline Technologies Limited',
+        category: 'Mainboard',
+        dates: 'OPEN NOW: 28 Dec – 30 Dec 2026',
+        priceBand: '₹252 – ₹265',
+        upperPrice: 265,
+        lotSize: 56,
+        gmp: 18,
+        projectedSub: 18.4,
+        debtRepayRatio: 0.0,
+        postDebtEquity: 0.44,
+        strategy: 'Avoid (100% OFS) unless >100×',
+        verdictReason: '₹429.07 Cr pure OFS — zero fresh proceeds to retire ₹110.71 Cr borrowings. P/E sits at 33.8× FY26. Current GMP +₹18 (+6.8%, ₹1,008/lot) warrants caution.'
+      },
+      {
+        id: 'shriram-food-industry',
+        name: 'Shriram Food Industry Limited',
+        category: 'Mainboard',
+        dates: 'OPEN NOW: 28 Dec – 30 Dec 2026',
+        priceBand: '₹52 – ₹57',
+        upperPrice: 57,
+        lotSize: 260,
+        gmp: 0,
+        projectedSub: 4.5,
+        debtRepayRatio: 0.58,
+        postDebtEquity: 0.30,
+        strategy: 'Avoid (Zero GMP & PAT -24%)',
+        verdictReason: '₹150.43 Cr issue allocates ₹70 Cr (58% of fresh) to debt repayment lowering D/E significantly, but FY26 PAT fell 24% YoY (2.35% margin) and GMP is flat at ₹0.'
+      },
+      {
+        id: 'supreet-chemicals',
+        name: 'Supreet Chemicals Limited',
+        category: 'Mainboard',
+        dates: 'Allotment 28 Dec • List 30 Dec 2026',
+        priceBand: '₹134 – ₹142',
+        upperPrice: 142,
+        lotSize: 105,
+        gmp: 6,
+        projectedSub: 45.24,
+        debtRepayRatio: 0.45,
+        postDebtEquity: 0.25,
+        strategy: 'Missed 100× Hurdle (Closed 45.24×)',
+        verdictReason: 'Strong 14%–23.6% PAT margin and 17.2× pre-issue P/E vs 19.7× peer median. Closed 45.24× with GMP ₹6 (+₹630/lot), missing the strict 100× gatekeeper.'
+      },
+      {
+        id: 'anjali-labtech',
+        name: 'Anjali Labtech Limited',
+        category: 'Mainboard',
+        dates: 'LISTING TODAY: 28 Dec 2026',
+        priceBand: '₹512 – ₹539',
+        upperPrice: 539,
+        lotSize: 27,
+        gmp: 268,
+        projectedSub: 108.72,
+        debtRepayRatio: 0.42,
+        postDebtEquity: 0.12,
+        strategy: 'Listing Pop Verified (4/4 Passed)',
+        verdictReason: '₹1,100 Cr lab-grown diamond tech leader (48% RoNW, 32% PAT margin). Closed 108.72× overall (QIB 238.5×) and opened at ₹807 (+49.7%, ₹7,236/lot).'
+      }
+    ];
+
+    const COMPANY_RHP_DATA = {
+      'oswal-cables': {
+        name: 'Oswal Cables Limited',
+        category: 'Mainboard',
+        priceBand: '₹100 – ₹106',
+        upperPrice: 106,
+        lotSize: 141,
+        gmp: 5,
+        totalSub: 0.07,
+        preEps: 1.53,
+        preDebtEquity: 1.70,
+        industryPe: 28.5,
+        evEbitda: 14.2,
+        totalDebt: 314.13,
+        baseNetWorth: 181.77,
+        proposedDebtRepay: 48.0,
+        loanInterestRate: 9.50,
+        preIssueSharesCr: 18.90,
+        freshSharesCr: 2.83,
+        basePatFY26: 28.93,
+        ebitdaMargin: '10.42%',
+        patMargin: '6.73%',
+        ronw: '21.05%',
+        taxRate: 0.2517,
+        financials: [
+          { metric: 'Revenue from Operations', fy25: '639.25', fy26: '626.47', q1fy27: '335.10' },
+          { metric: 'EBITDA', fy25: '60.10', fy26: '56.97', q1fy27: '67.42' },
+          { metric: 'Finance Costs (Interest)', fy25: '19.80', fy26: '22.40', q1fy27: '12.10' },
+          { metric: 'Profit After Tax (PAT)', fy25: '29.82', fy26: '28.93', q1fy27: '22.55' },
+          { metric: 'Restated Net Worth', fy25: '108.50', fy26: '137.45', q1fy27: '181.77' },
+          { metric: 'Total Borrowings', fy25: '205.40', fy26: '233.32', q1fy27: '314.13' }
+        ]
+      },
+      'shriram-food-industry': {
+        name: 'Shriram Food Industry Limited',
+        category: 'Mainboard',
+        priceBand: '₹52 – ₹57',
+        upperPrice: 57,
+        lotSize: 260,
+        gmp: 0,
+        totalSub: 0.12,
+        preEps: 3.85,
+        preDebtEquity: 1.33,
+        industryPe: 11.4,
+        evEbitda: 10.6,
+        totalDebt: 254.51,
+        baseNetWorth: 191.36,
+        proposedDebtRepay: 70.0,
+        loanInterestRate: 9.80,
+        preIssueSharesCr: 8.40,
+        freshSharesCr: 2.12,
+        basePatFY26: 32.35,
+        ebitdaMargin: '4.16%',
+        patMargin: '2.35%',
+        ronw: '20.02%',
+        taxRate: 0.2517,
+        financials: [
+          { metric: 'Total Income', fy25: '1,370.71', fy26: '1,375.62', q1fy27: '508.22' },
+          { metric: 'EBITDA', fy25: '73.55', fy26: '57.18', q1fy27: '22.68' },
+          { metric: 'Finance Costs (Interest)', fy25: '14.20', fy26: '15.80', q1fy27: '5.10' },
+          { metric: 'Profit After Tax (PAT)', fy25: '42.76', fy26: '32.35', q1fy27: '13.76' },
+          { metric: 'Restated Net Worth', fy25: '145.69', fy26: '177.45', q1fy27: '191.36' },
+          { metric: 'Total Borrowings', fy25: '222.36', fy26: '162.83', q1fy27: '254.51' }
+        ]
+      },
+      'anjali-labtech': {
+        name: 'Anjali Labtech Limited',
+        category: 'Mainboard',
+        priceBand: '₹512 – ₹539',
+        upperPrice: 539,
+        lotSize: 27,
+        gmp: 268,
+        totalSub: 108.72,
+        preEps: 13.40,
+        preDebtEquity: 0.32,
+        industryPe: 24.5,
+        evEbitda: 29.5,
+        totalDebt: 165.00,
+        baseNetWorth: 518.80,
+        proposedDebtRepay: 75.0,
+        loanInterestRate: 9.00,
+        preIssueSharesCr: 15.00,
+        freshSharesCr: 1.72,
+        basePatFY26: 200.92,
+        ebitdaMargin: '42.93%',
+        patMargin: '32.64%',
+        ronw: '48.01%',
+        taxRate: 0.2517,
+        financials: [
+          { metric: 'Revenue from Operations', fy25: '472.50', fy26: '615.51', q1fy27: '185.00' },
+          { metric: 'EBITDA', fy25: '184.64', fy26: '264.22', q1fy27: '82.10' },
+          { metric: 'Finance Costs (Interest)', fy25: '8.10', fy26: '10.40', q1fy27: '2.65' },
+          { metric: 'Profit After Tax (PAT)', fy25: '146.79', fy26: '200.92', q1fy27: '64.20' },
+          { metric: 'Restated Net Worth', fy25: '318.53', fy26: '518.80', q1fy27: '583.00' },
+          { metric: 'Total Borrowings', fy25: '122.40', fy26: '165.00', q1fy27: '158.00' }
+        ]
+      },
+      'supreet-chemicals': {
+        name: 'Supreet Chemicals Limited',
+        category: 'Mainboard',
+        priceBand: '₹134 – ₹142',
+        upperPrice: 142,
+        lotSize: 105,
+        gmp: 6,
+        totalSub: 45.24,
+        preEps: 8.26,
+        preDebtEquity: 0.45,
+        industryPe: 19.7,
+        evEbitda: 12.1,
+        totalDebt: 144.84,
+        baseNetWorth: 319.35,
+        proposedDebtRepay: 95.0,
+        loanInterestRate: 9.20,
+        preIssueSharesCr: 7.05,
+        freshSharesCr: 2.82,
+        basePatFY26: 58.20,
+        ebitdaMargin: '22.61%',
+        patMargin: '13.99%',
+        ronw: '19.78%',
+        taxRate: 0.2517,
+        financials: [
+          { metric: 'Revenue from Operations', fy25: '368.10', fy26: '416.00', q1fy27: '124.50' },
+          { metric: 'EBITDA', fy25: '76.40', fy26: '94.06', q1fy27: '30.43' },
+          { metric: 'Finance Costs (Interest)', fy25: '14.50', fy26: '13.10', q1fy27: '3.10' },
+          { metric: 'Profit After Tax (PAT)', fy25: '44.20', fy26: '58.20', q1fy27: '29.44' },
+          { metric: 'Restated Net Worth', fy25: '235.99', fy26: '294.19', q1fy27: '319.35' },
+          { metric: 'Total Borrowings', fy25: '185.00', fy26: '193.35', q1fy27: '144.84' }
+        ]
+      },
+      'bombay-coated-steels': {
+        name: 'Bombay Coated and Special Steels Limited',
+        category: 'Mainboard',
+        priceBand: '₹78 – ₹82',
+        upperPrice: 82,
+        lotSize: 182,
+        gmp: 10,
+        totalSub: 63.89,
+        preEps: 7.45,
+        preDebtEquity: 2.25,
+        industryPe: 18.5,
+        evEbitda: 7.8,
+        totalDebt: 273.69,
+        baseNetWorth: 121.58,
+        proposedDebtRepay: 125.0,
+        loanInterestRate: 9.60,
+        preIssueSharesCr: 4.10,
+        freshSharesCr: 2.23,
+        basePatFY26: 30.54,
+        ebitdaMargin: '6.8%',
+        patMargin: '2.4%',
+        ronw: '25.12%',
+        taxRate: 0.2517,
+        financials: [
+          { metric: 'Revenue from Operations', fy25: '1,058.65', fy26: '1,269.83', q1fy27: '397.55' },
+          { metric: 'EBITDA', fy25: '74.09', fy26: '86.09', q1fy27: '32.17' },
+          { metric: 'Finance Costs (Interest)', fy25: '32.15', fy26: '38.45', q1fy27: '9.80' },
+          { metric: 'Profit After Tax (PAT)', fy25: '28.67', fy26: '30.54', q1fy27: '15.08' },
+          { metric: 'Restated Net Worth', fy25: '83.05', fy26: '121.58', q1fy27: '136.62' },
+          { metric: 'Total Borrowings', fy25: '338.45', fy26: '273.69', q1fy27: '265.10' }
+        ]
+      }
+    };
+
+    // MUTABLE RUNTIME DATA
+    let SUMMARY_STATS = { ...DEFAULT_SUMMARY_STATS };
+    let IPO_DATABASE = JSON.parse(JSON.stringify(DEFAULT_IPO_DATABASE));
+    let UPCOMING_IPO_DATABASE = JSON.parse(JSON.stringify(DEFAULT_UPCOMING_IPO_DATABASE));
+
+    // GLOBAL RUNTIME STATE
+    let enrichedIpos = [];
+    let currentTab = 'qualified';
+    let currentSelectedIpoId = 'oswal-cables';
+    let subscriptionChartInstance = null;
+    let monteCarloChartInstance = null;
+    let autoSyncEnabled = true;
+    let autoSyncInterval = null;
+    let countdownInterval = null;
+    let secondsToNextSync = AUTO_SYNC_SECONDS;
+    let isSyncRunning = false;
+    let syncHistoryLog = [];
+
+    // -------------------------------------------------------------
+    // UTILITIES: SAFE ESCAPING & NORMALIZATION
+    // -------------------------------------------------------------
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function escapeJsArg(value) {
+      return String(value ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;')
+        .replace(/\r?\n/g, ' ');
+    }
+
+    function normalizeIpoName(name) {
+      return String(name || '')
+        .toLowerCase()
+        .replace(/\b(limited|ltd|ipo|pvt|private|india)\b\.?/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function safeRefreshIcons() {
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      } catch (e) {
+        console.debug('Lucide icon refresh skipped:', e);
+      }
+    }
+
+    // -------------------------------------------------------------
+    // LOCAL STORAGE PERSISTENCE
+    // -------------------------------------------------------------
+    function saveStateToLocalStorage() {
+      try {
+        const payload = {
+          savedAt: new Date().toISOString(),
+          summaryStats: SUMMARY_STATS,
+          ipoDatabase: IPO_DATABASE,
+          upcomingDatabase: UPCOMING_IPO_DATABASE
+        };
+        localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(payload));
+        const elSaved = document.getElementById('lastSavedCacheText');
+        if (elSaved) elSaved.innerText = 'Cache: Saved ' + new Date().toLocaleTimeString();
+      } catch (e) {
+        console.debug('localStorage save skipped:', e);
+      }
+    }
+
+    function hydrateStateFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_STATE);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.summaryStats) SUMMARY_STATS = parsed.summaryStats;
+        if (Array.isArray(parsed.ipoDatabase) && parsed.ipoDatabase.length > 0) {
+          IPO_DATABASE = parsed.ipoDatabase;
+        }
+        if (Array.isArray(parsed.upcomingDatabase) && parsed.upcomingDatabase.length > 0) {
+          UPCOMING_IPO_DATABASE = parsed.upcomingDatabase;
+        }
+        const elSaved = document.getElementById('lastSavedCacheText');
+        if (elSaved && parsed.savedAt) {
+          elSaved.innerText = 'Cache: ' + new Date(parsed.savedAt).toLocaleString();
+        }
+      } catch (e) {
+        console.debug('localStorage hydrate skipped:', e);
+      }
+    }
+
+    function resetLocalCache() {
+      try {
+        localStorage.removeItem(STORAGE_KEY_STATE);
+      } catch (e) {
+        console.debug('localStorage clear skipped:', e);
+      }
+      SUMMARY_STATS = { ...DEFAULT_SUMMARY_STATS };
+      IPO_DATABASE = JSON.parse(JSON.stringify(DEFAULT_IPO_DATABASE));
+      UPCOMING_IPO_DATABASE = JSON.parse(JSON.stringify(DEFAULT_UPCOMING_IPO_DATABASE));
+      recomputeDatabase();
+      updateSummaryCardsUI();
+      updateSubscriptionChart();
+      if (currentTab) switchTab(currentTab, true);
+      showToast('Reset dashboard cache to verified Dec 28, 2026 baseline.', 'success');
+    }
+
+    function updateSummaryCardsUI() {
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = val;
+      };
+      setTxt('summaryListed', SUMMARY_STATS.listed);
+      setTxt('summaryUpcoming', SUMMARY_STATS.upcoming);
+      setTxt('summaryGainListing', SUMMARY_STATS.gainOnListing);
+      setTxt('summaryLossListing', SUMMARY_STATS.lossOnListing);
+      setTxt('summaryGainCurrent', SUMMARY_STATS.currentGain);
+      setTxt('summaryLossCurrent', SUMMARY_STATS.currentLoss);
+      setTxt('summaryAsOnDate', SUMMARY_STATS.asOnLabel);
+      setTxt('summaryShortDate1', SUMMARY_STATS.shortDate);
+      setTxt('summaryShortDate2', SUMMARY_STATS.shortDate);
+      if (SUMMARY_STATS.listed > 0) {
+        setTxt('summaryGainListingPct', `${((SUMMARY_STATS.gainOnListing / SUMMARY_STATS.listed) * 100).toFixed(1)}% win`);
+        setTxt('summaryLossListingPct', `${((SUMMARY_STATS.lossOnListing / SUMMARY_STATS.listed) * 100).toFixed(1)}% loss`);
+      }
+    }
+
+    // -------------------------------------------------------------
+    // RULES & CHECKLIST EVALUATION ENGINE
+    // -------------------------------------------------------------
+    function evaluateIpoChecklist(item) {
+      const estProfit = (Number(item.gmp) || 0) * (Number(item.lotSize) || 0);
+      const checkMainboard = item.category === 'Mainboard';
+      const checkSub = (Number(item.projectedSub) || 0) >= 100;
+      const checkProfit = estProfit > 500;
+      const checkDebt = (Number(item.debtRepayRatio) >= 0.40) || (item.postDebtEquity !== undefined && Number(item.postDebtEquity) < 1.0);
+
+      let passedCount = 0;
+      if (checkMainboard) passedCount++;
+      if (checkSub) passedCount++;
+      if (checkProfit) passedCount++;
+      if (checkDebt) passedCount++;
+
+      let verdictStyle = 'avoid';
+      let adviceBadge = 'AVOID (RULE FAIL)';
+
+      if (passedCount === 4) {
+        verdictStyle = 'strong';
+        adviceBadge = 'VERIFIED APPLY (4/4)';
+      } else if (passedCount === 3 && !checkSub) {
+        verdictStyle = 'caution';
+        adviceBadge = 'DAY 3 CONFIRM (3/4)';
+      } else if (passedCount >= 2 && checkMainboard && checkProfit) {
+        verdictStyle = 'caution';
+        adviceBadge = 'SPECULATIVE (2/4)';
+      }
+
+      return {
+        estProfit,
+        checkMainboard,
+        checkSub,
+        checkProfit,
+        checkDebt,
+        passedCount,
+        verdictStyle,
+        adviceBadge
+      };
+    }
+
+    // -------------------------------------------------------------
+    // CORE DATABASE RECOMPUTATION & FILTERING ENGINE
+    // -------------------------------------------------------------
+    function recomputeDatabase() {
+      enrichedIpos = IPO_DATABASE.map(ipo => {
+        const upperPrice = Number(ipo.upperPrice) || 0;
+        const gmp = Number(ipo.gmp) || 0;
+        const lotSize = Number(ipo.lotSize) || 0;
+        const totalSub = Number(ipo.totalSub) || 0;
+        const subDay1 = Number(ipo.subDay1) || 0;
+        const subDay2 = Number(ipo.subDay2) || 0;
+
+        const estListingPrice = upperPrice > 0 ? upperPrice + gmp : gmp;
+        const estProfitPerLot = gmp * lotSize;
+        const checkCategory = ipo.category === 'Mainboard';
+        const checkSub = totalSub >= 100;
+        const checkProfit = estProfitPerLot > 500;
+        const qualified = checkCategory && checkSub && checkProfit;
+
+        let failReason = '';
+        if (!checkCategory) {
+          failReason = 'SME Excluded';
+        } else if (!checkSub && !checkProfit) {
+          failReason = `Sub ${totalSub.toFixed(2)}x < 100x & Profit ≤ ₹500`;
+        } else if (!checkSub) {
+          failReason = `Sub ${totalSub.toFixed(2)}x < 100x`;
+        } else if (!checkProfit) {
+          failReason = `Lot Profit ₹${estProfitPerLot} ≤ ₹500`;
+        }
+
+        return {
+          ...ipo,
+          upperPrice,
+          gmp,
+          lotSize,
+          totalSub,
+          subDay1,
+          subDay2,
+          estListingPrice,
+          estProfitPerLot,
+          qualified,
+          failReason
+        };
+      });
+
+      const qualifiedList = enrichedIpos.filter(i => i.qualified);
+      const excludedList = enrichedIpos.filter(i => !i.qualified);
+
+      const elQualifiedCount = document.getElementById('qualifiedCount');
+      if (elQualifiedCount) elQualifiedCount.innerText = qualifiedList.length;
+
+      const elExcludedCount = document.getElementById('excludedCount');
+      if (elExcludedCount) elExcludedCount.innerText = excludedList.length;
+
+      const elAllCount = document.getElementById('allCount');
+      if (elAllCount) elAllCount.innerText = enrichedIpos.length;
+
+      const elUpcomingCount = document.getElementById('upcomingTabCount');
+      if (elUpcomingCount) elUpcomingCount.innerText = UPCOMING_IPO_DATABASE.length;
+
+      // Update Critical Alert Banner dynamically
+      const flagged = enrichedIpos
+        .filter(i => i.alert || (i.totalSub >= 100 && i.estProfitPerLot > 500))
+        .sort((a, b) => b.totalSub - a.totalSub);
+
+      const elAlertBadge = document.getElementById('alertCountBadge');
+      if (elAlertBadge) elAlertBadge.innerText = `${flagged.length} Candidates Flagged`;
+
+      const elAlertText = document.getElementById('alertSummaryText');
+      if (elAlertText) {
+        if (flagged.length > 0) {
+          const top = flagged[0];
+          elAlertText.innerHTML = `${escapeHtml(top.name)} leads Mainboard demand at <strong class="text-indigo-400">${top.totalSub.toFixed(2)}&times;</strong> (Day 2: ${top.subDay2.toFixed(2)}&times;) with GMP &#8377;${top.gmp} (Est. Profit &#8377;${top.estProfitPerLot.toLocaleString('en-IN')}/lot). High priority review.`;
+        } else {
+          elAlertText.innerText = 'No active Mainboard IPO currently passes both 100× subscription and >₹500 lot profit rules.';
+        }
+      }
+    }
+
+    // -------------------------------------------------------------
+    // TOAST NOTIFICATIONS
+    // -------------------------------------------------------------
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-indigo-950/95 border-indigo-500/40 text-indigo-200',
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+        alert: 'bg-amber-950/95 border-amber-500/40 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+      };
+      const iconName = type === 'success' ? 'check-circle' : type === 'alert' ? 'alert-triangle' : type === 'error' ? 'x-circle' : 'info';
+
+      toast.className = `p-3 rounded-xl border text-xs shadow-2xl flex items-center gap-2 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      safeRefreshIcons();
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    // -------------------------------------------------------------
+    // TAB SWITCHER & IN-COLUMN ACCORDION ENGINE
+    // -------------------------------------------------------------
+    function switchTab(tab, forceOpen = false) {
+      const isClosing = !forceOpen && (currentTab === tab);
+
+      const tabs = [
+        { id: 'qualified', btn: 'tabQualified', content: 'deckContentQualified', arrow: 'arrowQualified' },
+        { id: 'upcoming', btn: 'tabUpcoming', content: 'deckContentUpcoming', arrow: 'arrowUpcoming' },
+        { id: 'financials', btn: 'tabFinancials', content: 'deckContentFinancials', arrow: 'arrowFinancials' },
+        { id: 'aisim', btn: 'tabAiSim', content: 'deckContentAiSim', arrow: 'arrowAiSim' },
+        { id: 'audit', btn: 'tabAudit', content: 'deckContentAudit', arrow: 'arrowAudit' },
+        { id: 'all', btn: 'tabAll', content: 'deckContentAll', arrow: 'arrowAll' }
+      ];
+
+      const inactiveBtnClass = 'w-full px-3.5 py-3 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center justify-between transition group text-left border border-transparent';
+      const activeBtnClass = 'w-full px-3.5 py-3 text-xs font-semibold bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 flex items-center justify-between transition group text-left border border-indigo-400/30';
+
+      if (isClosing) {
+        currentTab = null;
+        tabs.forEach(t => {
+          const btn = document.getElementById(t.btn);
+          const content = document.getElementById(t.content);
+          const arrow = document.getElementById(t.arrow);
+          if (btn) btn.className = inactiveBtnClass;
+          if (content) content.classList.add('hidden');
+          if (arrow) {
+            arrow.setAttribute('data-lucide', 'chevron-down');
+            arrow.className = 'w-3.5 h-3.5 text-slate-400 transition-transform';
+          }
+        });
+        safeRefreshIcons();
+        return;
+      }
+
+      currentTab = tab;
+
+      tabs.forEach(t => {
+        const btn = document.getElementById(t.btn);
+        const content = document.getElementById(t.content);
+        const arrow = document.getElementById(t.arrow);
+
+        if (t.id === tab) {
+          if (btn) btn.className = activeBtnClass;
+          if (content) content.classList.remove('hidden');
+          if (arrow) {
+            arrow.setAttribute('data-lucide', 'chevron-up');
+            arrow.className = 'w-3.5 h-3.5 text-white transition-transform';
+          }
+        } else {
+          if (btn) btn.className = inactiveBtnClass;
+          if (content) content.classList.add('hidden');
+          if (arrow) {
+            arrow.setAttribute('data-lucide', 'chevron-down');
+            arrow.className = 'w-3.5 h-3.5 text-slate-400 transition-transform';
+          }
+        }
+      });
+
+      if (tab === 'qualified') {
+        renderDeckIpoList('deckContentQualified', item => item.qualified);
+      } else if (tab === 'audit') {
+        renderDeckIpoList('deckContentAudit', item => !item.qualified);
+      } else if (tab === 'all') {
+        renderDeckIpoList('deckContentAll', () => true);
+      } else if (tab === 'upcoming') {
+        renderDeckUpcoming();
+      } else if (tab === 'financials') {
+        loadCompanyFinancials(currentSelectedIpoId);
+      } else if (tab === 'aisim') {
+        initAiView();
+      }
+
+      safeRefreshIcons();
+    }
+
+    // -------------------------------------------------------------
+    // RENDER IN-COLUMN IPO LIST CARDS
+    // -------------------------------------------------------------
+    function renderDeckIpoList(containerId, filterFn) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+
+      const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+      let list = enrichedIpos.filter(filterFn);
+
+      if (query) {
+        list = list.filter(item =>
+          String(item.name || '').toLowerCase().includes(query) ||
+          String(item.status || '').toLowerCase().includes(query) ||
+          String(item.trend || '').toLowerCase().includes(query)
+        );
+      }
+
+      if (list.length === 0) {
+        container.innerHTML = '<div class="p-4 text-center text-slate-500 text-xs">No IPOs found matching current filters.</div>';
+        return;
+      }
+
+      list.forEach(ipo => {
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl bg-slate-900/80 border border-white/5 space-y-2 hover:border-white/10 transition';
+
+        let alertBadge = '<span class="px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shrink-0">Qualified</span>';
+        if (!ipo.qualified) {
+          alertBadge = `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30 shrink-0">${escapeHtml(ipo.failReason)}</span>`;
+        } else if (ipo.alert && ipo.alert.toLowerCase().includes('surge')) {
+          alertBadge = '<span class="px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse shrink-0">Velocity Surge</span>';
+        }
+
+        const safeId = escapeJsArg(ipo.id);
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white leading-snug">${escapeHtml(ipo.name)}</div>
+              <div class="text-[10px] text-slate-400 font-mono uppercase">${escapeHtml(ipo.category)} &bull; ${escapeHtml(ipo.status)}</div>
+            </div>
+            ${alertBadge}
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-center pt-1 border-t border-white/5">
+            <div class="p-1 rounded bg-slate-950/60">
+              <span class="text-[9px] text-slate-400 font-mono uppercase">Day 1</span>
+              <div class="text-[11px] font-bold text-slate-200 font-mono">${ipo.subDay1.toFixed(2)}x</div>
+            </div>
+            <div class="p-1 rounded bg-slate-950/60">
+              <span class="text-[9px] text-slate-400 font-mono uppercase">Day 2</span>
+              <div class="text-[11px] font-bold text-slate-200 font-mono">${ipo.subDay2.toFixed(2)}x</div>
+            </div>
+            <div class="p-1 rounded bg-slate-950/60">
+              <span class="text-[9px] text-slate-400 font-mono uppercase">Total Sub</span>
+              <div class="text-[11px] font-bold ${ipo.totalSub >= 100 ? 'text-emerald-400' : 'text-slate-400'} font-mono">${ipo.totalSub.toFixed(2)}x</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="p-1 rounded bg-slate-950/60">
+              <span class="text-[9px] text-slate-400 font-mono uppercase">Upper Band</span>
+              <div class="text-[11px] font-bold text-slate-300 font-mono">${ipo.upperPrice > 0 ? '&#8377;' + ipo.upperPrice : '--'}</div>
+            </div>
+            <div class="p-1 rounded bg-slate-950/60">
+              <span class="text-[9px] text-slate-400 font-mono uppercase">GMP (Trend)</span>
+              <div class="text-[10.5px] font-bold text-emerald-400 font-mono truncate" title="${escapeHtml(ipo.trend)}">&#8377;${ipo.gmp} &bull; ${escapeHtml(ipo.gmpDate)}</div>
+            </div>
+            <div class="p-1 rounded bg-slate-950/60">
+              <span class="text-[9px] text-slate-400 font-mono uppercase">Lot Profit</span>
+              <div class="text-[11px] font-bold ${ipo.estProfitPerLot > 500 ? 'text-emerald-400' : 'text-slate-400'} font-mono">&#8377;${ipo.estProfitPerLot.toLocaleString('en-IN')}</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/5 text-[10px]">
+            <span class="text-slate-400">Lot: <strong class="text-slate-200 font-mono">${ipo.lotSize || '--'}</strong> &bull; Est: <strong class="text-indigo-300 font-mono">${ipo.upperPrice > 0 ? '&#8377;' + ipo.estListingPrice : '--'}</strong></span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="openQuickEditModal('${safeId}', 'main')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition flex items-center gap-1 font-medium" title="Update Sub/GMP manually">
+                <i data-lucide="edit-3" class="w-3 h-3"></i> Edit
+              </button>
+              <button onclick="inspectRhpCompany('${safeId}')" class="px-2 py-0.5 rounded bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white transition flex items-center gap-1 font-semibold">
+                <i data-lucide="file-text" class="w-3 h-3"></i> Analyze RHP
+              </button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      safeRefreshIcons();
+    }
+
+    // -------------------------------------------------------------
+    // RENDER UPCOMING & RULES CHECKLIST CARDS
+    // -------------------------------------------------------------
+    function renderDeckUpcoming() {
+      const container = document.getElementById('deckContentUpcoming');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+      let list = UPCOMING_IPO_DATABASE;
+      if (query) {
+        list = list.filter(i =>
+          String(i.name || '').toLowerCase().includes(query) ||
+          String(i.strategy || '').toLowerCase().includes(query)
+        );
+      }
+
+      if (list.length === 0) {
+        container.innerHTML = '<div class="p-4 text-center text-slate-500 text-xs">No upcoming IPOs match your search.</div>';
+        return;
+      }
+
+      list.forEach(item => {
+        const evalResult = evaluateIpoChecklist(item);
+        const card = document.createElement('div');
+
+        let borderClass = 'border-white/5';
+        let badgeColor = 'bg-rose-500/10 text-rose-300 border-rose-500/20';
+        if (evalResult.verdictStyle === 'strong') {
+          borderClass = 'border-emerald-500/30';
+          badgeColor = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
+        } else if (evalResult.verdictStyle === 'caution') {
+          borderClass = 'border-amber-500/30';
+          badgeColor = 'bg-amber-500/20 text-amber-300 border-amber-500/30';
+        }
+
+        const upperPrice = Number(item.upperPrice) || 0;
+        const lotSize = Number(item.lotSize) || 0;
+        const gmp = Number(item.gmp) || 0;
+        const projectedSub = Number(item.projectedSub) || 0;
+        const minLotInvestment = upperPrice * lotSize;
+        const gmpGainPct = upperPrice > 0 ? ((gmp / upperPrice) * 100).toFixed(1) : '0.0';
+        const safeId = escapeJsArg(item.id);
+        const safeName = escapeJsArg(item.name);
+
+        card.className = `p-3 rounded-xl bg-slate-900/80 border ${borderClass} space-y-2.5`;
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2 pb-1.5 border-b border-white/5">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white leading-tight">${escapeHtml(item.name)}</div>
+              <div class="flex items-center gap-2 mt-1 flex-wrap">
+                <span class="text-[9.5px] text-slate-400 font-mono">${escapeHtml(item.dates)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                  Price: &#8377;${upperPrice} &bull; Lot: ${lotSize} sh
+                </span>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold border ${badgeColor} uppercase shrink-0">
+              ${escapeHtml(evalResult.adviceBadge)}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center">
+            <div class="p-1.5 rounded-lg bg-slate-950/70 border border-white/5">
+              <span class="text-[8.5px] text-slate-400 font-mono uppercase block">Price Band</span>
+              <div class="text-[11px] font-bold text-slate-200 font-mono mt-0.5">&#8377;${upperPrice}</div>
+              <div class="text-[8px] text-slate-500 font-mono truncate">${escapeHtml(item.priceBand || 'Upper Band')}</div>
+            </div>
+
+            <div class="p-1.5 rounded-lg bg-indigo-950/20 border border-indigo-500/30">
+              <span class="text-[8.5px] text-indigo-300 font-mono uppercase block font-semibold">Lot Size</span>
+              <div class="text-[11px] font-bold text-indigo-300 font-mono mt-0.5">${lotSize} shares</div>
+              <div class="text-[8px] text-slate-400 font-mono">&#8377;${minLotInvestment.toLocaleString('en-IN')}/lot</div>
+            </div>
+
+            <div class="p-1.5 rounded-lg bg-slate-950/70 border border-white/5">
+              <span class="text-[8.5px] text-slate-400 font-mono uppercase block">GMP</span>
+              <div class="text-[11px] font-bold text-emerald-400 font-mono mt-0.5">&#8377;${gmp}</div>
+              <div class="text-[8px] text-emerald-500/80 font-mono">+${gmpGainPct}% gain</div>
+            </div>
+
+            <div class="p-1.5 rounded-lg bg-slate-950/70 border border-white/5">
+              <span class="text-[8.5px] text-slate-400 font-mono uppercase block">Est Profit</span>
+              <div class="text-[11px] font-bold text-white font-mono mt-0.5">&#8377;${evalResult.estProfit.toLocaleString('en-IN')}</div>
+              <div class="text-[8px] text-slate-400 font-mono">${lotSize}&times;&#8377;${gmp}</div>
+            </div>
+          </div>
+
+          <div class="p-2 rounded-lg bg-slate-950/80 border border-white/5 space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-bold text-slate-300">
+              <span>Rules Passed</span>
+              <span class="text-emerald-400 font-mono">${evalResult.passedCount} / 4</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[9.5px]">
+              <span class="${evalResult.checkMainboard ? 'text-emerald-400' : 'text-rose-400'} flex items-center gap-1">
+                <i data-lucide="${evalResult.checkMainboard ? 'check' : 'x'}" class="w-3 h-3 shrink-0"></i> Mainboard
+              </span>
+              <span class="${evalResult.checkSub ? 'text-emerald-400' : 'text-amber-400'} flex items-center gap-1">
+                <i data-lucide="${evalResult.checkSub ? 'check' : 'alert-circle'}" class="w-3 h-3 shrink-0"></i> Sub &ge; 100x (${projectedSub.toFixed(2)}x)
+              </span>
+              <span class="${evalResult.checkProfit ? 'text-emerald-400' : 'text-rose-400'} flex items-center gap-1">
+                <i data-lucide="${evalResult.checkProfit ? 'check' : 'x'}" class="w-3 h-3 shrink-0"></i> Profit &gt; &#8377;500 (${lotSize} sh &times; &#8377;${gmp})
+              </span>
+              <span class="${evalResult.checkDebt ? 'text-emerald-400' : 'text-rose-400'} flex items-center gap-1">
+                <i data-lucide="${evalResult.checkDebt ? 'check' : 'x'}" class="w-3 h-3 shrink-0"></i> Debt/Moat Health
+              </span>
+            </div>
+          </div>
+
+          <p class="text-[10px] text-slate-300 leading-snug">${escapeHtml(item.verdictReason)}</p>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/5 text-[10px]">
+            <span class="text-slate-400 truncate max-w-[200px]"><strong class="text-indigo-400">Play:</strong> ${escapeHtml(item.strategy)}</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="openQuickEditModal('${safeId}', 'upcoming')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition flex items-center gap-1 font-medium">
+                <i data-lucide="edit-3" class="w-3 h-3"></i> Edit
+              </button>
+              <button onclick="promptAiRecommendation('${safeName}')" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[10px] font-semibold transition flex items-center gap-1">
+                <i data-lucide="sparkles" class="w-3 h-3"></i> Audit RHP
+              </button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      safeRefreshIcons();
+    }
+
+    // -------------------------------------------------------------
+    // SEARCH & CSV EXPORT
+    // -------------------------------------------------------------
+    function filterTable() {
+      if (currentTab === 'qualified') {
+        renderDeckIpoList('deckContentQualified', item => item.qualified);
+      } else if (currentTab === 'audit') {
+        renderDeckIpoList('deckContentAudit', item => !item.qualified);
+      } else if (currentTab === 'all') {
+        renderDeckIpoList('deckContentAll', () => true);
+      } else if (currentTab === 'upcoming') {
+        renderDeckUpcoming();
+      }
+    }
+
+    function csvCell(val) {
+      const str = String(val ?? '');
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+
+    function exportToCsv() {
+      const headers = [
+        'IPO Name', 'Category', 'Status', 'Day 1 Sub (x)', 'Day 2 Sub (x)',
+        'Total Sub (x)', 'GMP Date', 'GMP (INR)', 'Upper Price (INR)',
+        'Lot Size', 'Est Listing Price (INR)', 'Est Profit Per Lot (INR)',
+        'Trend', 'Qualified', 'Audit Reason'
+      ];
+
+      const rows = enrichedIpos.map(i => [
+        i.name, i.category, i.status, i.subDay1.toFixed(2), i.subDay2.toFixed(2),
+        i.totalSub.toFixed(2), i.gmpDate, i.gmp, i.upperPrice,
+        i.lotSize, i.estListingPrice, i.estProfitPerLot,
+        i.trend, i.qualified ? 'YES' : 'NO', i.qualified ? 'Passes All Rules' : i.failReason
+      ].map(csvCell).join(','));
+
+      const csvContent = [headers.map(csvCell).join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mainboard-ipo-screen-2026-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${enrichedIpos.length} Mainboard IPO records to CSV.`, 'success');
+    }
+
+    // -------------------------------------------------------------
+    // SUBSCRIPTION GROWTH TRAJECTORY CHART (Chart.js)
+    // -------------------------------------------------------------
+    function updateSubscriptionChart() {
+      const canvas = document.getElementById('subscriptionChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const ctx = canvas.getContext('2d');
+      const topIpos = [...enrichedIpos]
+        .filter(i => i.category === 'Mainboard')
+        .sort((a, b) => b.totalSub - a.totalSub)
+        .slice(0, 6);
+
+      const palette = [
+        '#10b981', // emerald
+        '#6366f1', // indigo
+        '#f59e0b', // amber
+        '#38bdf8', // sky
+        '#a855f7', // purple
+        '#94a3b8'  // slate
+      ];
+
+      const datasets = topIpos.map((ipo, idx) => ({
+        label: ipo.name.replace(/\s+(Limited|Ltd\.?)$/i, ''),
+        data: [ipo.subDay1, ipo.subDay2, ipo.totalSub],
+        borderColor: palette[idx % palette.length],
+        backgroundColor: palette[idx % palette.length] + '22',
+        borderWidth: ipo.totalSub >= 100 ? 3 : 2,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        tension: 0.35,
+        fill: false
+      }));
+
+      // Mandatory 100x Threshold benchmark line
+      datasets.push({
+        label: '100x Threshold',
+        data: [100, 100, 100],
+        borderColor: '#f43f5e',
+        borderWidth: 2,
+        borderDash: [6, 6],
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        fill: false
+      });
+
+      if (subscriptionChartInstance) {
+        subscriptionChartInstance.destroy();
+      }
+
+      subscriptionChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Day 1 Close', 'Day 2 Close', 'Day 3 / Total'],
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              titleColor: '#f8fafc',
+              bodyColor: '#cbd5e1',
+              borderColor: 'rgba(255,255,255,0.12)',
+              borderWidth: 1,
+              callbacks: {
+                label: c => `${c.dataset.label}: ${Number(c.parsed.y).toFixed(2)}×`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              ticks: { color: '#94a3b8', font: { size: 11 } }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(255,255,255,0.06)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 11 },
+                callback: v => v + '×'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // -------------------------------------------------------------
+    // RHP FINANCIALS & PROFIT AFTER DEBT SIMULATOR
+    // -------------------------------------------------------------
+    function populateCompanySelectors() {
+      const selector = document.getElementById('companySelector');
+      const aiSelector = document.getElementById('aiCompanySelect');
+
+      const optionsHtml = Object.keys(COMPANY_RHP_DATA).map(key => {
+        const c = COMPANY_RHP_DATA[key];
+        return `<option value="${escapeHtml(key)}">${escapeHtml(c.name)}</option>`;
+      }).join('');
+
+      if (selector) selector.innerHTML = optionsHtml;
+      if (aiSelector) aiSelector.innerHTML = optionsHtml;
+    }
+
+    function inspectRhpCompany(ipoId) {
+      if (!COMPANY_RHP_DATA[ipoId]) {
+        showToast('Detailed RHP statements available for featured reference issues; showing Bombay Coated audit.', 'info');
+        ipoId = 'bombay-coated-steels';
+      }
+      currentSelectedIpoId = ipoId;
+      const selector = document.getElementById('companySelector');
+      if (selector) selector.value = ipoId;
+      switchTab('financials', true);
+    }
+
+    function loadCompanyFinancials(ipoId) {
+      if (!COMPANY_RHP_DATA[ipoId]) {
+        ipoId = 'oswal-cables';
+      }
+      currentSelectedIpoId = ipoId;
+      const company = COMPANY_RHP_DATA[ipoId];
+
+      const elName = document.getElementById('selectedIpoName');
+      if (elName) elName.innerText = company.name;
+
+      const elBadge = document.getElementById('selectedIpoBadge');
+      if (elBadge) {
+        if (company.totalSub >= 100) {
+          elBadge.className = 'text-[11px] text-emerald-400 font-medium';
+          elBadge.innerText = `Qualified (${company.totalSub.toFixed(2)}x Sub • ${company.category})`;
+        } else {
+          elBadge.className = 'text-[11px] text-amber-400 font-medium';
+          elBadge.innerText = `Excluded from Qualified (${company.totalSub.toFixed(2)}x Sub < 100x • ${company.category})`;
+        }
+      }
+
+      const tbody = document.getElementById('financialsTableBody');
+      if (tbody) {
+        tbody.innerHTML = company.financials.map(row => `
+          <tr class="hover:bg-slate-900/60 transition">
+            <td class="py-1.5 px-2.5 text-slate-300 font-sans">${escapeHtml(row.metric)}</td>
+            <td class="py-1.5 px-1.5 text-right text-slate-400">${escapeHtml(row.fy25)}</td>
+            <td class="py-1.5 px-1.5 text-right text-slate-200 font-bold">${escapeHtml(row.fy26)}</td>
+            <td class="py-1.5 px-1.5 text-right text-emerald-400">${escapeHtml(row.q1fy27)}</td>
+          </tr>
+        `).join('');
+      }
+
+      const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = val;
+      };
+
+      setText('finEbitdaMargin', company.ebitdaMargin);
+      setText('finPatMargin', company.patMargin);
+      setText('finRonw', company.ronw);
+      setText('valPriceBand', company.priceBand);
+      setText('valPe', `${(company.upperPrice / company.preEps).toFixed(1)}x`);
+      setText('valIndustryPe', `${company.industryPe.toFixed(1)}x`);
+      setText('valEps', `₹${company.preEps.toFixed(2)}`);
+      setText('valPreDebtEquity', `${company.preDebtEquity.toFixed(2)}x`);
+      setText('valEvEbitda', `${company.evEbitda.toFixed(1)}x`);
+
+      const repaySlider = document.getElementById('debtRepaySlider');
+      if (repaySlider) {
+        repaySlider.max = Math.ceil(company.totalDebt);
+        repaySlider.value = company.proposedDebtRepay;
+      }
+      const rateSlider = document.getElementById('interestRateSlider');
+      if (rateSlider) {
+        rateSlider.value = company.loanInterestRate;
+      }
+
+      recalcDebtSimulation();
+    }
+
+    function recalcDebtSimulation() {
+      const company = COMPANY_RHP_DATA[currentSelectedIpoId] || COMPANY_RHP_DATA['oswal-cables'];
+      const repayVal = parseFloat(document.getElementById('debtRepaySlider')?.value || 0);
+      const interestRate = parseFloat(document.getElementById('interestRateSlider')?.value || 9.5);
+
+      const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = val;
+      };
+
+      setText('debtRepayValLabel', `₹${repayVal.toFixed(1)} Cr`);
+      setText('interestRateValLabel', `${interestRate.toFixed(2)}%`);
+
+      const grossAnnualInterestSaved = repayVal * (interestRate / 100.0);
+      const taxRate = company.taxRate || 0.2517;
+      const netPatIncrease = grossAnnualInterestSaved * (1.0 - taxRate);
+      const postIssuePat = company.basePatFY26 + netPatIncrease;
+      const totalPostShares = company.preIssueSharesCr + company.freshSharesCr;
+      const postDilutedEps = totalPostShares > 0 ? (postIssuePat / totalPostShares) : 0;
+      const postDebtRemaining = Math.max(0, company.totalDebt - repayVal);
+      const baseNw = company.baseNetWorth || 121.58;
+      const estimatedNewNetWorth = baseNw + (company.freshSharesCr * company.upperPrice);
+      const postDebtEquity = estimatedNewNetWorth > 0 ? (postDebtRemaining / estimatedNewNetWorth) : 0;
+
+      setText('simGrossSavings', `₹${grossAnnualInterestSaved.toFixed(2)} Cr`);
+      setText('simNetExpansion', `+₹${netPatIncrease.toFixed(2)} Cr (${((netPatIncrease / company.basePatFY26) * 100).toFixed(1)}%)`);
+      setText('simPostPat', `₹${postIssuePat.toFixed(2)} Cr`);
+      setText('simPostDebtEquity', `${postDebtEquity.toFixed(2)}x (${postDebtEquity < 1 ? 'De-risked' : 'Elevated'})`);
+      setText('simPostEps', `₹${postDilutedEps.toFixed(2)} / share`);
+    }
+
+    // -------------------------------------------------------------
+    // FORENSIC RHP AUDITOR & MONTE CARLO SIMULATION
+    // -------------------------------------------------------------
+    function initAiView() {
+      const select = document.getElementById('aiCompanySelect');
+      if (select && COMPANY_RHP_DATA[currentSelectedIpoId]) {
+        select.value = currentSelectedIpoId;
+      }
+      runMonteCarloSimulation();
+    }
+
+    function promptAiRecommendation(companyName) {
+      switchTab('aisim', true);
+      const select = document.getElementById('aiCompanySelect');
+      if (select) {
+        const token = String(companyName || '').toLowerCase().split(' ')[0];
+        let matched = false;
+        for (let i = 0; i < select.options.length; i++) {
+          if (select.options[i].text.toLowerCase().includes(token)) {
+            select.selectedIndex = i;
+            matched = true;
+            break;
+          }
+        }
+        if (!matched) select.selectedIndex = 0;
+      }
+      runMonteCarloSimulation();
+      runGeminiRhpAudit();
+    }
+
+    function runGeminiRhpAudit() {
+      const select = document.getElementById('aiCompanySelect');
+      const companyKey = select?.value || currentSelectedIpoId;
+      const company = COMPANY_RHP_DATA[companyKey] || COMPANY_RHP_DATA['oswal-cables'];
+      const outputEl = document.getElementById('aiAuditOutput');
+      const timestampEl = document.getElementById('aiAuditTimestamp');
+
+      if (!outputEl) return;
+
+      const grossSaved = company.proposedDebtRepay * (company.loanInterestRate / 100);
+      const netPatBoost = grossSaved * (1 - (company.taxRate || 0.2517));
+      const postPat = company.basePatFY26 + netPatBoost;
+      const postShares = company.preIssueSharesCr + company.freshSharesCr;
+      const postEps = postPat / postShares;
+      const baseNw = company.baseNetWorth || 121.58;
+      const postDe = Math.max(0, company.totalDebt - company.proposedDebtRepay) / (baseNw + company.freshSharesCr * company.upperPrice);
+      const prePe = company.upperPrice / company.preEps;
+      const lotProfit = company.gmp * company.lotSize;
+      const qualifies = (company.totalSub >= 100) && (lotProfit > 500) && (company.category === 'Mainboard');
+      const peDiffPct = (((company.industryPe - prePe) / company.industryPe) * 100).toFixed(1);
+
+      outputEl.innerHTML = `
+        <div class="space-y-2 text-[11px] leading-relaxed">
+          <div>
+            <strong class="text-white">1. Financial Health &amp; Debt Impact:</strong>
+            ${escapeHtml(company.name)} holds ₹${company.totalDebt.toFixed(2)} Cr debt (Pre D/E: <span class="font-mono text-amber-300">${company.preDebtEquity.toFixed(2)}x</span>). Retiring ₹${company.proposedDebtRepay.toFixed(1)} Cr @ ${company.loanInterestRate.toFixed(2)}% saves <span class="font-mono text-emerald-300">₹${grossSaved.toFixed(2)} Cr/yr</span> gross interest, adding <span class="font-mono text-emerald-400">+₹${netPatBoost.toFixed(2)} Cr</span> post-tax PAT (Pro-forma PAT: ₹${postPat.toFixed(2)} Cr, Post D/E: <span class="font-mono text-indigo-300">${postDe.toFixed(2)}x</span>).
+          </div>
+          <div>
+            <strong class="text-white">2. Valuation Verdict:</strong>
+            Priced at <span class="font-mono text-indigo-300">${prePe.toFixed(1)}x</span> pre-issue P/E vs industry median <span class="font-mono">${company.industryPe.toFixed(1)}x</span> (${Number(peDiffPct) >= 0 ? peDiffPct + '% discount' : Math.abs(peDiffPct) + '% premium'}). Pro-forma post-dilution EPS adjusts to <span class="font-mono text-white">₹${postEps.toFixed(2)}</span>.
+          </div>
+          <div>
+            <strong class="text-white">3. Final Bidding Strategy:</strong>
+            ${qualifies
+              ? `<span class="text-emerald-400 font-bold">VERIFIED APPLY</span> — Mainboard, Sub ${company.totalSub.toFixed(2)}x (&ge;100x), and Lot Profit ₹${lotProfit.toLocaleString('en-IN')} (&gt;₹500) all pass.`
+              : `<span class="text-amber-400 font-bold">HOLD / SKIP LISTING FLIP</span> — Sub ${company.totalSub.toFixed(2)}x fails 100x hurdle (Est. Lot Profit: ₹${lotProfit.toLocaleString('en-IN')}). Re-evaluate on Day 3 or post-listing once debt relief shows in quarterly PAT.`}
+          </div>
+        </div>
+      `;
+
+      if (timestampEl) {
+        timestampEl.innerText = 'Audited ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+    }
+
+    function gaussianRandom() {
+      let u = 0;
+      let v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function runMonteCarloSimulation() {
+      const select = document.getElementById('aiCompanySelect');
+      const companyKey = select?.value || currentSelectedIpoId;
+      const company = COMPANY_RHP_DATA[companyKey] || COMPANY_RHP_DATA['oswal-cables'];
+
+      const expectedListing = company.upperPrice + company.gmp;
+      // Higher oversubscription narrows downside uncertainty; GMP volatility scales spread
+      const demandStability = company.totalSub >= 100 ? 0.06 : 0.09;
+      const sigma = Math.max(company.upperPrice * demandStability, Math.abs(company.gmp) * 0.25);
+
+      const trials = 1000;
+      const outcomes = [];
+      for (let i = 0; i < trials; i++) {
+        const price = Math.max(company.upperPrice * 0.65, expectedListing + gaussianRandom() * sigma);
+        outcomes.push(price);
+      }
+      outcomes.sort((a, b) => a - b);
+
+      const p10 = outcomes[Math.floor(trials * 0.10)];
+      const p50 = outcomes[Math.floor(trials * 0.50)];
+      const p90 = outcomes[Math.floor(trials * 0.90)];
+
+      const elP10 = document.getElementById('mcP10');
+      const elP50 = document.getElementById('mcP50');
+      const elP90 = document.getElementById('mcP90');
+      if (elP10) elP10.innerText = `₹${Math.round(p10)}`;
+      if (elP50) elP50.innerText = `₹${Math.round(p50)}`;
+      if (elP90) elP90.innerText = `₹${Math.round(p90)}`;
+
+      // Retail Allotment Probability estimate (Mainboard retail lottery model)
+      const retailOddsEl = document.getElementById('retailLotteryOdds');
+      if (retailOddsEl) {
+        const estRetailSub = Math.max(1, company.totalSub * 0.35);
+        if (company.totalSub < 1) {
+          retailOddsEl.innerText = 'High (~100% if undersubscribed)';
+        } else {
+          const pct = Math.min(100, (100 / estRetailSub)).toFixed(1);
+          retailOddsEl.innerText = `~1 in ${Math.max(1, Math.round(estRetailSub))} (${pct}%)`;
+        }
+      }
+
+      // Build Histogram on #monteCarloChart
+      const canvas = document.getElementById('monteCarloChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      const ctx = canvas.getContext('2d');
+
+      const minVal = outcomes[0];
+      const maxVal = outcomes[outcomes.length - 1];
+      const binCount = 12;
+      const step = Math.max(1, (maxVal - minVal) / binCount);
+      const bins = new Array(binCount).fill(0);
+      const labels = [];
+
+      for (let b = 0; b < binCount; b++) {
+        const start = minVal + b * step;
+        labels.push(`₹${Math.round(start)}`);
+      }
+      outcomes.forEach(val => {
+        const idx = Math.min(binCount - 1, Math.floor((val - minVal) / step));
+        bins[idx]++;
+      });
+
+      if (monteCarloChartInstance) {
+        monteCarloChartInstance.destroy();
+      }
+
+      monteCarloChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Sim Trials',
+            data: bins,
+            backgroundColor: bins.map((_, i) => {
+              const binPrice = minVal + (i + 0.5) * step;
+              if (binPrice < company.upperPrice) return 'rgba(244, 63, 94, 0.65)';
+              if (binPrice >= p50) return 'rgba(16, 185, 129, 0.65)';
+              return 'rgba(99, 102, 241, 0.65)';
+            }),
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: c => `${c.parsed.y} / 1,000 trials`
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', font: { size: 9 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 5 },
+              grid: { display: false }
+            },
+            y: {
+              ticks: { color: '#64748b', font: { size: 9 }, maxTicksLimit: 4 },
+              grid: { color: 'rgba(255,255,255,0.05)' }
+            }
+          }
+        }
+      });
+    }
+
+    // -------------------------------------------------------------
+    // AUTOMATIC CHITTORGARH LIVE SYNC ENGINE (WITH REAL DIAGNOSTICS)
+    // -------------------------------------------------------------
+    function appendSyncLog(relayLabel, status, details) {
+      syncHistoryLog.unshift({
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        relay: relayLabel,
+        status,
+        details
+      });
+      if (syncHistoryLog.length > 15) syncHistoryLog.pop();
+
+      const tbody = document.getElementById('syncLogTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = syncHistoryLog.map(entry => `
+        <tr>
+          <td class="py-1.5 px-2 text-slate-400 whitespace-nowrap">${escapeHtml(entry.time)}</td>
+          <td class="py-1.5 px-2 text-slate-200 max-w-[150px] truncate">${escapeHtml(entry.relay)}</td>
+          <td class="py-1.5 px-2 whitespace-nowrap ${entry.status === 'OK' ? 'text-emerald-400' : entry.status === 'WARN' ? 'text-amber-400' : 'text-rose-400'}">${escapeHtml(entry.status)}</td>
+          <td class="py-1.5 px-2 text-slate-300">${escapeHtml(entry.details)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { signal: controller.signal, cache: 'no-store' });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchViaRelays(targetUrl) {
+      const cacheBust = `${targetUrl}${targetUrl.includes('?') ? '&' : '?'}_t=${Date.now()}`;
+      let customProxy = '';
+      try {
+        customProxy = (localStorage.getItem(STORAGE_KEY_PROXY) || '').trim();
+      } catch (e) {
+        customProxy = '';
+      }
+
+      const relays = [];
+      if (customProxy) {
+        relays.push({
+          label: 'Custom Proxy / GAS',
+          url: `${customProxy}${encodeURIComponent(cacheBust)}`,
+          mode: 'text'
+        });
+      }
+
+      relays.push(
+        { label: 'allorigins (JSON)', url: `https://api.allorigins.win/get?url=${encodeURIComponent(cacheBust)}`, mode: 'allorigins-json' },
+        { label: 'corsproxy.io', url: `https://corsproxy.io/?url=${encodeURIComponent(cacheBust)}`, mode: 'text' },
+        { label: 'codetabs', url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(cacheBust)}`, mode: 'text' }
+      );
+
+      for (const relay of relays) {
+        try {
+          const res = await fetchWithTimeout(relay.url, 8000);
+          if (!res.ok) {
+            appendSyncLog(relay.label, 'FAIL', `HTTP ${res.status}`);
+            continue;
+          }
+          const html = relay.mode === 'allorigins-json'
+            ? ((await res.json())?.contents || '')
+            : (await res.text());
+
+          if (html && /<table|Mainboard IPO Summary/i.test(html)) {
+            return { html, relayLabel: relay.label };
+          }
+          appendSyncLog(
+            relay.label,
+            'WARN',
+            html && /cloudflare|attention required|just a moment/i.test(html)
+              ? 'Blocked by Cloudflare WAF'
+              : 'No data table in response'
+          );
+        } catch (err) {
+          appendSyncLog(
+            relay.label,
+            'FAIL',
+            err?.name === 'AbortError' ? 'Timeout (8s)' : (err?.message || 'CORS / Network Error')
+          );
+        }
+      }
+      return { html: null, relayLabel: null };
+    }
+
+    async function triggerChittorgarhSync(isManual = false) {
+      if (isSyncRunning) return;
+      isSyncRunning = true;
+      secondsToNextSync = AUTO_SYNC_SECONDS;
+
+      const syncStatusText = document.getElementById('syncStatusText');
+      const syncPulseDot = document.getElementById('syncPulseDot');
+      const syncSpinIcon = document.getElementById('syncSpinIcon');
+
+      if (syncStatusText) syncStatusText.innerText = 'Polling Live BSE/NSE...';
+      if (syncPulseDot) syncPulseDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0';
+      if (syncSpinIcon) syncSpinIcon.classList.add('animate-spin');
+
+      const subReportUrl = 'https://www.chittorgarh.com/report/ipo-subscription-status-live-bidding-data-bse-nse/21/';
+      const dashboardUrl = 'https://www.chittorgarh.com/ipo/ipo_dashboard.asp';
+
+      let updatedCount = 0;
+      let addedCount = 0;
+      let summaryUpdated = false;
+      let activeRelay = '';
+
+      try {
+        const subResult = await fetchViaRelays(subReportUrl);
+        if (subResult.html) {
+          activeRelay = subResult.relayLabel;
+          const parsed = parseChittorgarhTableHtml(subResult.html);
+          updatedCount = parsed.updated;
+          addedCount = parsed.added;
+          appendSyncLog(activeRelay, parsed.updated + parsed.added > 0 ? 'OK' : 'WARN', `Updated: ${parsed.updated}, New: ${parsed.added}`);
+        }
+
+        const dashResult = await fetchViaRelays(dashboardUrl);
+        if (dashResult.html) {
+          summaryUpdated = parseSummaryDashboardHtml(dashResult.html);
+          if (summaryUpdated) {
+            appendSyncLog(dashResult.relayLabel, 'OK', `Summary updated (${SUMMARY_STATS.listed} listed / ${SUMMARY_STATS.upcoming} active)`);
+          }
+        }
+      } finally {
+        if (syncSpinIcon) syncSpinIcon.classList.remove('animate-spin');
+        isSyncRunning = false;
+      }
+
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      if (updatedCount > 0 || addedCount > 0 || summaryUpdated) {
+        if (syncStatusText) syncStatusText.innerText = `Live (${updatedCount} upd / +${addedCount} new • ${timeStr})`;
+        if (syncPulseDot) syncPulseDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        saveStateToLocalStorage();
+        if (isManual) showToast(`Live sync via ${activeRelay}: ${updatedCount} updated, ${addedCount} new IPOs added.`, 'success');
+      } else {
+        if (syncStatusText) syncStatusText.innerText = `CORS Blocked • Dec 28 Data (${timeStr})`;
+        if (syncPulseDot) syncPulseDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        if (isManual) showToast('Public proxies blocked/cached. Open "Diagnostics" to attach a Google Apps Script URL or paste HTML in "Scraper Input".', 'alert');
+      }
+
+      recomputeDatabase();
+      updateSummaryCardsUI();
+      updateSubscriptionChart();
+      if (currentTab) switchTab(currentTab, true);
+    }
+
+    function parseSummaryDashboardHtml(htmlString) {
+      try {
+        const text = htmlString.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        const listedMatch = text.match(/(\d{2,4})\s+Mainboard IPOs in 2026 \(Listed\)/i);
+        const upcomingMatch = text.match(/(\d{1,3})\s+Upcoming\s*&\s*Ongoing IPOs/i);
+        const gainListMatch = text.match(/(\d{1,4})\s+IPOs in Gain on Listing/i);
+        const lossListMatch = text.match(/(\d{1,4})\s+IPOs in Loss on Listing/i);
+        const curGainMatch = text.match(/(\d{1,4})\s+IPOs in Gain\s*\(As on ([^)]+)\)/i);
+        const curLossMatch = text.match(/(\d{1,4})\s+IPOs in Loss\s*\(As on ([^)]+)\)/i);
+
+        let changed = false;
+        if (listedMatch) { SUMMARY_STATS.listed = parseInt(listedMatch[1], 10); changed = true; }
+        if (upcomingMatch) { SUMMARY_STATS.upcoming = parseInt(upcomingMatch[1], 10); changed = true; }
+        if (gainListMatch) { SUMMARY_STATS.gainOnListing = parseInt(gainListMatch[1], 10); changed = true; }
+        if (lossListMatch) { SUMMARY_STATS.lossOnListing = parseInt(lossListMatch[1], 10); changed = true; }
+        if (curGainMatch) {
+          SUMMARY_STATS.currentGain = parseInt(curGainMatch[1], 10);
+          SUMMARY_STATS.asOnLabel = 'As on ' + curGainMatch[2].trim();
+          SUMMARY_STATS.shortDate = curGainMatch[2].trim().split(',')[0];
+          changed = true;
+        }
+        if (curLossMatch) { SUMMARY_STATS.currentLoss = parseInt(curLossMatch[1], 10); changed = true; }
+        return changed;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function parseChittorgarhTableHtml(htmlString) {
+      let updated = 0;
+      let added = 0;
+      try {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlString, 'text/html');
+        const tables = Array.from(doc.querySelectorAll('table'));
+
+        for (const table of tables) {
+          const headerCells = Array.from(table.querySelectorAll('thead th, thead td, tr:first-child th'))
+            .map(el => (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase());
+
+          const nameIdx = headerCells.findIndex(h => h.includes('company') || h.includes('ipo name'));
+          const totalIdx = headerCells.findIndex(h => h.includes('total'));
+          const closeIdx = headerCells.findIndex(h => h.includes('closing'));
+          const updatedIdx = headerCells.findIndex(h => h.includes('as on') || h.includes('updated'));
+
+          if (nameIdx === -1 || totalIdx === -1) continue;
+
+          const rows = table.querySelectorAll('tbody tr');
+          rows.forEach(tr => {
+            const rowText = (tr.innerText || tr.textContent || '').toLowerCase();
+            if (rowText.includes(' sme ') || rowText.endsWith(' sme') || rowText.includes('sme ipo')) return;
+
+            const cells = Array.from(tr.querySelectorAll('td'));
+            if (cells.length <= Math.max(nameIdx, totalIdx)) return;
+
+            const nameEl = cells[nameIdx].querySelector('a') || cells[nameIdx];
+            const rawName = (nameEl.innerText || nameEl.textContent || '').replace(/\s+/g, ' ').replace(/\s+(P|LT|O)$/i, '').trim();
+            if (!rawName || rawName.length < 3) return;
+
+            const totalRaw = (cells[totalIdx].innerText || cells[totalIdx].textContent || '').replace(/,/g, '');
+            const totalSubVal = parseFloat(totalRaw.replace(/[^0-9.]/g, ''));
+            if (isNaN(totalSubVal)) return;
+
+            const closeStr = closeIdx !== -1 && cells[closeIdx] ? (cells[closeIdx].innerText || '').trim() : '';
+            const asOnStr = updatedIdx !== -1 && cells[updatedIdx] ? (cells[updatedIdx].innerText || '').trim() : 'Live Sync';
+
+            const normIncoming = normalizeIpoName(rawName);
+            const existing = IPO_DATABASE.find(i => {
+              const normExisting = normalizeIpoName(i.name);
+              return normExisting === normIncoming || normExisting.includes(normIncoming) || normIncoming.includes(normExisting);
+            });
+
+            if (existing) {
+              if (existing.totalSub !== totalSubVal) {
+                existing.subDay2 = existing.totalSub > 0 && totalSubVal > existing.totalSub ? existing.totalSub : existing.subDay2;
+              }
+              existing.totalSub = totalSubVal;
+              existing.status = `Live (${asOnStr.slice(0, 11)})`;
+              if (totalSubVal >= 100 && (existing.gmp * existing.lotSize) > 500) {
+                existing.alert = `Live Surge (${totalSubVal.toFixed(2)}x)`;
+              }
+              updated++;
+            } else if (IPO_DATABASE.length < 40) {
+              const newId = normIncoming.replace(/\s+/g, '-') || `ipo-${Date.now()}-${added}`;
+              IPO_DATABASE.unshift({
+                id: newId,
+                name: rawName,
+                category: 'Mainboard',
+                subDay1: Number((totalSubVal * 0.15).toFixed(2)),
+                subDay2: Number((totalSubVal * 0.45).toFixed(2)),
+                totalSub: totalSubVal,
+                gmpDate: 'Pending GMP (Edit)',
+                gmp: 0,
+                upperPrice: 0,
+                lotSize: 0,
+                trend: 'Live Polled',
+                status: closeStr ? `Closes ${closeStr}` : 'Live Polled',
+                alert: totalSubVal >= 100 ? `Live Sub ≥100x (${totalSubVal.toFixed(2)}x)` : null
+              });
+              added++;
+            }
+
+            const upcomingMatch = UPCOMING_IPO_DATABASE.find(u => normalizeIpoName(u.name) === normIncoming);
+            if (upcomingMatch) {
+              upcomingMatch.projectedSub = totalSubVal;
+            }
+          });
+        }
+      } catch (e) {
+        console.error('Error parsing HTML table:', e);
+      }
+      return { updated, added };
+    }
+
+    function toggleAutoSync() {
+      autoSyncEnabled = !autoSyncEnabled;
+      const btn = document.getElementById('autoSyncToggleBtn');
+      const label = document.getElementById('autoSyncLabel');
+      if (autoSyncEnabled) {
+        secondsToNextSync = AUTO_SYNC_SECONDS;
+        if (label) label.innerText = 'Auto: ON';
+        if (btn) btn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition';
+        startAutoSyncLoop();
+        showToast('Background auto-sync resumed (every 45s).', 'success');
+      } else {
+        if (autoSyncInterval) clearInterval(autoSyncInterval);
+        autoSyncInterval = null;
+        if (label) label.innerText = 'Auto: PAUSED';
+        if (btn) btn.className = 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition';
+        const elCd = document.getElementById('syncCountdownText');
+        if (elCd) elCd.innerText = 'off';
+        showToast('Background auto-sync paused.', 'info');
+      }
+    }
+
+    function startAutoSyncLoop() {
+      if (autoSyncInterval) clearInterval(autoSyncInterval);
+      if (countdownInterval) clearInterval(countdownInterval);
+
+      countdownInterval = setInterval(() => {
+        if (!autoSyncEnabled || isSyncRunning) return;
+        secondsToNextSync = Math.max(0, secondsToNextSync - 1);
+        const elCd = document.getElementById('syncCountdownText');
+        if (elCd) elCd.innerText = `${secondsToNextSync}s`;
+      }, 1000);
+
+      autoSyncInterval = setInterval(() => {
+        if (autoSyncEnabled && !document.hidden) {
+          triggerChittorgarhSync(false);
+        }
+      }, AUTO_SYNC_SECONDS * 1000);
+    }
+
+    // -------------------------------------------------------------
+    // MODAL HANDLERS (DIAGNOSTICS, QUICK EDIT, RAW HTML SCRAPER)
+    // -------------------------------------------------------------
+    function openSyncSettingsModal() {
+      const input = document.getElementById('customProxyInput');
+      try {
+        if (input) input.value = localStorage.getItem(STORAGE_KEY_PROXY) || '';
+      } catch (e) {
+        if (input) input.value = '';
+      }
+      document.getElementById('syncSettingsModal')?.classList.remove('hidden');
+      safeRefreshIcons();
+    }
+
+    function closeSyncSettingsModal() {
+      document.getElementById('syncSettingsModal')?.classList.add('hidden');
+    }
+
+    function saveCustomProxyUrl() {
+      const url = (document.getElementById('customProxyInput')?.value || '').trim();
+      try {
+        if (url) {
+          localStorage.setItem(STORAGE_KEY_PROXY, url);
+          showToast('Custom proxy URL saved! Running live test...', 'success');
+        } else {
+          localStorage.removeItem(STORAGE_KEY_PROXY);
+          showToast('Cleared custom proxy URL. Using public relay fallback.', 'info');
+        }
+      } catch (e) {
+        showToast('Could not save proxy URL to browser storage.', 'error');
+      }
+      triggerChittorgarhSync(true);
+    }
+
+    function copyGasSnippet() {
+      const text = document.getElementById('gasCodeSnippet')?.innerText || '';
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied Google Apps Script proxy code!', 'success');
+      } catch (e) {
+        showToast('Copy failed — please select and copy manually.', 'alert');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function openQuickEditModal(id, source) {
+      const target = source === 'upcoming'
+        ? UPCOMING_IPO_DATABASE.find(i => i.id === id)
+        : IPO_DATABASE.find(i => i.id === id);
+      if (!target) return;
+
+      document.getElementById('editIpoId').value = id;
+      document.getElementById('editIpoSource').value = source;
+      document.getElementById('editIpoTitle').innerText = target.name;
+      document.getElementById('editTotalSub').value = source === 'upcoming' ? (target.projectedSub ?? 0) : (target.totalSub ?? 0);
+      document.getElementById('editGmp').value = target.gmp ?? 0;
+      document.getElementById('editDay1').value = source === 'upcoming' ? 0 : (target.subDay1 ?? 0);
+      document.getElementById('editDay2').value = source === 'upcoming' ? 0 : (target.subDay2 ?? 0);
+      document.getElementById('quickEditModal')?.classList.remove('hidden');
+      safeRefreshIcons();
+    }
+
+    function closeQuickEditModal() {
+      document.getElementById('quickEditModal')?.classList.add('hidden');
+    }
+
+    function saveQuickEdit() {
+      const id = document.getElementById('editIpoId').value;
+      const source = document.getElementById('editIpoSource').value;
+      const newTotal = parseFloat(document.getElementById('editTotalSub').value) || 0;
+      const newGmp = parseFloat(document.getElementById('editGmp').value) || 0;
+      const newD1 = parseFloat(document.getElementById('editDay1').value) || 0;
+      const newD2 = parseFloat(document.getElementById('editDay2').value) || 0;
+
+      if (source === 'upcoming') {
+        const item = UPCOMING_IPO_DATABASE.find(i => i.id === id);
+        if (item) {
+          item.projectedSub = newTotal;
+          item.gmp = newGmp;
+        }
+      } else {
+        const item = IPO_DATABASE.find(i => i.id === id);
+        if (item) {
+          item.totalSub = newTotal;
+          item.gmp = newGmp;
+          item.subDay1 = newD1;
+          item.subDay2 = newD2;
+          item.gmpDate = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+      }
+
+      saveStateToLocalStorage();
+      recomputeDatabase();
+      updateSubscriptionChart();
+      if (currentTab) switchTab(currentTab, true);
+      closeQuickEditModal();
+      showToast('Updated live figures and saved to local cache.', 'success');
+    }
+
+    function openScraperModal() {
+      document.getElementById('scraperModal')?.classList.remove('hidden');
+      safeRefreshIcons();
+    }
+
+    function closeScraperModal() {
+      document.getElementById('scraperModal')?.classList.add('hidden');
+    }
+
+    function parseAndIngestRawHtml() {
+      const rawText = document.getElementById('rawHtmlInput')?.value || '';
+      if (!rawText.trim()) {
+        showToast('Please paste table HTML text before parsing.', 'alert');
+        return;
+      }
+      const parsed = parseChittorgarhTableHtml(rawText);
+      const summaryUpdated = parseSummaryDashboardHtml(rawText);
+
+      if (parsed.updated + parsed.added > 0 || summaryUpdated) {
+        saveStateToLocalStorage();
+        recomputeDatabase();
+        updateSummaryCardsUI();
+        updateSubscriptionChart();
+        if (currentTab) switchTab(currentTab, true);
+        closeScraperModal();
+        showToast(`Parsed ${parsed.updated} updated, ${parsed.added} new Mainboard IPOs.`, 'success');
+      } else {
+        showToast('No matching Mainboard table headers found. Ensure headers include Company and Total.', 'alert');
+      }
+    }
+
+    // -------------------------------------------------------------
+    // EXPOSE HANDLERS ON WINDOW SCOPE FOR INLINE ATTRIBUTES
+    // -------------------------------------------------------------
+    window.switchTab = switchTab;
+    window.filterTable = filterTable;
+    window.exportToCsv = exportToCsv;
+    window.inspectRhpCompany = inspectRhpCompany;
+    window.loadCompanyFinancials = loadCompanyFinancials;
+    window.recalcDebtSimulation = recalcDebtSimulation;
+    window.promptAiRecommendation = promptAiRecommendation;
+    window.runGeminiRhpAudit = runGeminiRhpAudit;
+    window.runMonteCarloSimulation = runMonteCarloSimulation;
+    window.triggerChittorgarhSync = triggerChittorgarhSync;
+    window.toggleAutoSync = toggleAutoSync;
+    window.openSyncSettingsModal = openSyncSettingsModal;
+    window.closeSyncSettingsModal = closeSyncSettingsModal;
+    window.saveCustomProxyUrl = saveCustomProxyUrl;
+    window.resetLocalCache = resetLocalCache;
+    window.copyGasSnippet = copyGasSnippet;
+    window.openQuickEditModal = openQuickEditModal;
+    window.closeQuickEditModal = closeQuickEditModal;
+    window.saveQuickEdit = saveQuickEdit;
+    window.openScraperModal = openScraperModal;
+    window.closeScraperModal = closeScraperModal;
+    window.parseAndIngestRawHtml = parseAndIngestRawHtml;
+    window.evaluateIpoChecklist = evaluateIpoChecklist;
+    window.recomputeDatabase = recomputeDatabase;
+
+    // -------------------------------------------------------------
+    // BOOTSTRAP APPLICATION
+    // -------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        hydrateStateFromLocalStorage();
+        populateCompanySelectors();
+        recomputeDatabase();
+        updateSummaryCardsUI();
+        loadCompanyFinancials(currentSelectedIpoId);
+        switchTab('qualified', true);
+        updateSubscriptionChart();
+        safeRefreshIcons();
+        startAutoSyncLoop();
+
+        // Trigger initial background live fetch
+        setTimeout(() => triggerChittorgarhSync(false), 600);
+
+        // Auto-refresh when returning to browser tab
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && autoSyncEnabled && !isSyncRunning) {
+            triggerChittorgarhSync(false);
+          }
+        });
+      } catch (err) {
+        console.error('Initialization error:', err);
+        showToast('Initialization encountered an error: ' + err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>
